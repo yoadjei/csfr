@@ -51,8 +51,17 @@ def macro_values(path: Path) -> dict[str, str]:
                            path.read_text(encoding="utf-8"), re.M))
 
 
+# TeX in macro values that has a plain-text form. "$-$0.18" in particular must
+# not reach pandoc: a closing $ before a digit does not end math, so the dollar
+# signs would print in the Word file.
+PLAIN = {"$-$": "\u2212", "\\,": "\u00a0", "{+}": "+"}  # minus sign, no-break space
+
+
 def _math(value: str) -> str:
-    """A macro value for Markdown: TeX notation goes in $...$ for pandoc."""
+    """A macro value for Markdown: plain text where it has a plain form, TeX
+    notation (exponents, products) in $...$ for pandoc."""
+    for tex, text in PLAIN.items():
+        value = value.replace(tex, text)
     return f"${value}$" if any(c in value for c in "\\^{") else value
 
 

@@ -97,6 +97,20 @@ def test_inline_labels_and_numbers_resolve_from_the_build(tmp_path):
     assert m.problems(doc["entries"][1], labels, values) == []
 
 
+@pytest.mark.parametrize("value,markdown", [
+    ("$-$0.18", "\u22120.18"),         # pandoc reads no math in $-$ before a digit
+    ("68\\,400", "68\u00a0400"),       # a no-break space keeps the number on one line
+    ("2.13.0{+}cpu", "2.13.0+cpu"),
+    ("10^{-6}", "$10^{-6}$"),
+    ("1.1\\times 10^{-5}", "$1.1\\times 10^{-5}$"),
+    ("0.80", "0.80"),
+])
+def test_macro_values_reach_markdown_as_text_or_math(value, markdown):
+    """Signs and digit groups become plain text; only notation Word must typeset
+    goes to pandoc as math, so no TeX is left in the letter."""
+    assert _mod()._math(value) == markdown
+
+
 @pytest.mark.parametrize("response,reason", [
     ("Rate {{fallbackDictCFoneMin}} percent.", "pending number fallbackDictCFoneMin"),
     ("Rate {{noSuchMacro}}.", "unknown number noSuchMacro"),
