@@ -1,0 +1,393 @@
+{
+  "schema": "csfr-sweep-v2",
+  "config": {
+    "experiment": "sweep_v2_govdocs1",
+    "description": "Round-2 primary sweep on the balanced GovDocs1 corpus, convergent solver, all outputs retained.",
+    "corpus": "govdocs1_v2",
+    "patches_path": "data/patches_govdocs1_v2.npy",
+    "cluster_path": "data/patches_govdocs1_v2_cluster.npy",
+    "output_dir": "results/sweep_v2_govdocs1",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "families": [
+      "CF1",
+      "CF2",
+      "CF3",
+      "CF4"
+    ],
+    "levels": {
+      "L1": 0.05,
+      "L2": 0.15,
+      "L3": 0.3,
+      "L4": 0.5,
+      "L5": 0.7
+    },
+    "solver": {
+      "max_iter": 20000,
+      "init": "zero"
+    },
+    "csfr_variants": [
+      "csfr",
+      "csfr_tv_only"
+    ],
+    "ablation_variants": [
+      "csfr_dct_only",
+      "csfr_no_fc",
+      "csfr_no_clip"
+    ],
+    "ablation_seeds": [
+      0
+    ],
+    "baselines": [
+      "zero_fill",
+      "bilinear",
+      "inpaint_telea",
+      "inpaint_ns",
+      "dictlearn",
+      "biharmonic",
+      "guleryuz",
+      "fsr",
+      "shiftmap",
+      "criminisi"
+    ],
+    "external": [
+      "lama"
+    ]
+  },
+  "environment": {
+    "python": "3.14.6",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+    "torch": "2.13.0+cpu",
+    "numpy": "2.5.1",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.0",
+    "scikit-image": "0.26.0",
+    "opencv": "5.0.0",
+    "diffusers": "0.39.0",
+    "transformers": "5.14.1",
+    "cpu_count_physical": 8,
+    "total_ram_gb": 15.7,
+    "opencv_contrib_xphoto": true
+  },
+  "git_commit": "fe49849f5226ad6f7d89b1a2d7b6e29dfcfa98bd",
+  "git_dirty": true,
+  "invocations": [
+    {
+      "git_commit": "32fa7da278a6d4cebb11aa46c6698c7f7c08f68a",
+      "git_dirty": true,
+      "written": "2026-11-09T21:35:15",
+      "recorded_before_invocation_history": true
+    },
+    {
+      "id": "3842babe96254625a5804800391b901c",
+      "started": "2026-11-11T02:17:05",
+      "finished": null,
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": null,
+        "force": false
+      },
+      "git_commit": "8087803b2a78c5a7e23a7e5ae9de8a73fcf5ac60",
+      "git_dirty": true
+    },
+    {
+      "id": "8c32318e6f99475c88ab3900c2c54be4",
+      "started": "2026-11-13T15:37:14",
+      "finished": null,
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": null,
+        "force": false
+      },
+      "git_commit": "f49950c4893e87642bb167df708732b72e5a80c7",
+      "git_dirty": true
+    },
+    {
+      "id": "2557ce84dcc648f2a2bd031322f0c5f5",
+      "started": "2026-11-13T15:58:14",
+      "finished": null,
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": null,
+        "force": false
+      },
+      "git_commit": "3ea7846e7a136f898289659d8a2393cb77703aae",
+      "git_dirty": true
+    },
+    {
+      "id": "2a48c96bfc39414585f6ed838f355bc9",
+      "started": "2026-11-14T19:00:15",
+      "finished": null,
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": null,
+        "force": false
+      },
+      "git_commit": "4319cb44da7bbbd2c304d9a3ea3a0949145bfab4",
+      "git_dirty": true
+    },
+    {
+      "id": "6a62f226760b429e9c86ff7576f201dc",
+      "started": "2026-11-14T21:36:47",
+      "finished": null,
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": null,
+        "force": false
+      },
+      "git_commit": "727408ac94fcd8ad11447911c2cef9186a211bcd",
+      "git_dirty": true
+    },
+    {
+      "id": "1eec92765d2a4e8f8cdf217089c69135",
+      "started": "2026-11-15T18:15:27",
+      "finished": "2026-11-15T19:22:51",
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": null,
+        "force": false
+      },
+      "git_commit": "727408ac94fcd8ad11447911c2cef9186a211bcd",
+      "git_dirty": true
+    },
+    {
+      "id": "c44ea561f43d48e9a1e6dd0a8799ded6",
+      "started": "2026-11-15T22:26:42",
+      "finished": "2026-11-15T22:28:42",
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": [
+          "lama"
+        ],
+        "force": false
+      },
+      "git_commit": "727408ac94fcd8ad11447911c2cef9186a211bcd",
+      "git_dirty": true
+    },
+    {
+      "id": "3e40f42dce56470d9bc54a36d06b2323",
+      "started": "2026-11-15T23:53:56",
+      "finished": "2026-11-15T23:56:55",
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": null,
+        "force": false
+      },
+      "git_commit": "727408ac94fcd8ad11447911c2cef9186a211bcd",
+      "git_dirty": true
+    },
+    {
+      "id": "ebb4e14d3c754f51ae486f853f676bf1",
+      "started": "2026-11-16T00:02:27",
+      "finished": "2026-11-16T00:05:13",
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": [
+          "lama"
+        ],
+        "force": false
+      },
+      "git_commit": "727408ac94fcd8ad11447911c2cef9186a211bcd",
+      "git_dirty": true
+    },
+    {
+      "id": "704e44fc73944bee9cc9fe82d6252310",
+      "started": "2026-11-17T15:58:14",
+      "finished": "2026-11-17T16:01:42",
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": null,
+        "force": false
+      },
+      "git_commit": "0028035ea765411a81e1131fe2a12e8ab066e5e6",
+      "git_dirty": true
+    },
+    {
+      "id": "33e742fd0a744d9f8ef876c68123d637",
+      "started": "2026-11-17T16:08:12",
+      "finished": "2026-11-17T16:11:18",
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": [
+          "lama"
+        ],
+        "force": false
+      },
+      "git_commit": "0028035ea765411a81e1131fe2a12e8ab066e5e6",
+      "git_dirty": true
+    },
+    {
+      "id": "9335fa78657a4dad8dfbbf4fb4eea44f",
+      "started": "2026-11-17T19:29:03",
+      "finished": "2026-11-17T19:30:32",
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": null,
+        "force": false
+      },
+      "git_commit": "719218a10561fef264a1410d4f2b83fff051f6c2",
+      "git_dirty": true
+    },
+    {
+      "id": "e8739e76489d4c5fa8c7b64c606bd4bf",
+      "started": "2026-11-17T19:33:39",
+      "finished": "2026-11-17T19:35:03",
+      "args": {
+        "config": "configs/sweep_v2_govdocs1.yaml",
+        "workers": 8,
+        "threads": 8,
+        "only_family": null,
+        "only_level": null,
+        "only_seed": null,
+        "only_method": [
+          "lama"
+        ],
+        "force": false
+      },
+      "git_commit": "fe49849f5226ad6f7d89b1a2d7b6e29dfcfa98bd",
+      "git_dirty": true
+    }
+  ],
+  "patches_sha256": "3c16001d25d67eba54378499ae489718a49ebfea543e661d14ddf7add0077691",
+  "cluster_sha256": "2d72f3d62b1dde78d28c913f4db4eb706285523ddaabeaa13f754f869fa0ae34",
+  "n_patches": 600,
+  "objective": {
+    "csfr": {
+      "lam_l1": 0.02,
+      "lam_tv": 0.1,
+      "lam_fc": 0.005,
+      "eps": 1.0,
+      "hf_cutoff": 0.5,
+      "dc_excluded_from_l1": true,
+      "smoothing": "pseudo-Huber sqrt(z^2 + eps^2) - eps on the DCT and TV terms",
+      "tv": "anisotropic forward differences, Neumann boundary",
+      "normalisation": "means over N, N_dy, N_dx",
+      "transform": "matrix",
+      "lipschitz": 0.00020573691716269842
+    },
+    "csfr_tv_only": {
+      "lam_l1": 0.0,
+      "lam_tv": 0.1,
+      "lam_fc": 0.0,
+      "eps": 1.0,
+      "hf_cutoff": 0.5,
+      "dc_excluded_from_l1": true,
+      "smoothing": "pseudo-Huber sqrt(z^2 + eps^2) - eps on the DCT and TV terms",
+      "tv": "anisotropic forward differences, Neumann boundary",
+      "normalisation": "means over N, N_dy, N_dx",
+      "transform": "matrix",
+      "lipschitz": 0.0001984126984126984
+    },
+    "csfr_dct_only": {
+      "lam_l1": 0.02,
+      "lam_tv": 0.0,
+      "lam_fc": 0.005,
+      "eps": 1.0,
+      "hf_cutoff": 0.5,
+      "dc_excluded_from_l1": true,
+      "smoothing": "pseudo-Huber sqrt(z^2 + eps^2) - eps on the DCT and TV terms",
+      "tv": "anisotropic forward differences, Neumann boundary",
+      "normalisation": "means over N, N_dy, N_dx",
+      "transform": "matrix",
+      "lipschitz": 7.32421875e-06
+    },
+    "csfr_no_fc": {
+      "lam_l1": 0.02,
+      "lam_tv": 0.1,
+      "lam_fc": 0.0,
+      "eps": 1.0,
+      "hf_cutoff": 0.5,
+      "dc_excluded_from_l1": true,
+      "smoothing": "pseudo-Huber sqrt(z^2 + eps^2) - eps on the DCT and TV terms",
+      "tv": "anisotropic forward differences, Neumann boundary",
+      "normalisation": "means over N, N_dy, N_dx",
+      "transform": "matrix",
+      "lipschitz": 0.00020329551091269842
+    },
+    "csfr_no_clip": {
+      "lam_l1": 0.02,
+      "lam_tv": 0.1,
+      "lam_fc": 0.005,
+      "eps": 1.0,
+      "hf_cutoff": 0.5,
+      "dc_excluded_from_l1": true,
+      "smoothing": "pseudo-Huber sqrt(z^2 + eps^2) - eps on the DCT and TV terms",
+      "tv": "anisotropic forward differences, Neumann boundary",
+      "normalisation": "means over N, N_dy, N_dx",
+      "transform": "matrix",
+      "lipschitz": 0.00020573691716269842
+    }
+  },
+  "solver_overrides": {
+    "max_iter": 20000,
+    "init": "zero"
+  },
+  "stopping_rule": "Frank-Wolfe gap: max_{z in C} <grad J(x), x - z> <= tol (objective units), an upper bound on the suboptimality J(x) - J*; checked every check_every iterations; converged patches are frozen; max_iter caps the run and a capped patch is reported as not converged",
+  "workers": 8,
+  "torch_threads": 8,
+  "written": "2026-11-17T19:35:03"
+}

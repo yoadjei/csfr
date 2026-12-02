@@ -1,0 +1,14 @@
+{
+  "backend": "big-lama (simple-lama-inpainting 0.1.2)",
+  "resolution": "native",
+  "input": "grey replicated to RGB",
+  "observed_pixels": "composited back exactly",
+  "device": "cpu",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.4",
+  "python": "3.14.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "seconds": 36.439373254776,
+  "seconds_per_item": 0.06073228875796,
+  "n": 600
+}

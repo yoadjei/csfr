@@ -1,0 +1,50 @@
+{
+  "unit": "patch; per-patch metric averaged over the seeds at which the method ran",
+  "metrics": {
+    "psnr_hole": "higher is better",
+    "ssim_hole": "higher is better",
+    "gmsd_hole": "lower is better"
+  },
+  "sign_convention": "difference positive when CSFR is better (method - CSFR for GMSD)",
+  "test": "two-sided Wilcoxon signed-rank (scipy.stats.wilcoxon, zero_method wilcox)",
+  "correction": "Holm-Bonferroni across all comparisons of one metric within a family (comparison family; ablation family separately)",
+  "comparison_family": [
+    "csfr_tv_only",
+    "bilinear",
+    "inpaint_telea",
+    "inpaint_ns",
+    "dictlearn",
+    "biharmonic",
+    "guleryuz",
+    "fsr",
+    "shiftmap",
+    "criminisi",
+    "lama"
+  ],
+  "ablation_family": [
+    "csfr_tv_only",
+    "csfr_dct_only",
+    "csfr_no_fc",
+    "csfr_no_clip"
+  ],
+  "ablation_seeds": [],
+  "excluded_from_comparisons": [
+    "zero_fill",
+    "csfr"
+  ],
+  "intervals": "95 percent percentile bootstrap: patches; source images (cluster); image-level means",
+  "bootstrap_resamples": 10000,
+  "rng": "numpy default_rng([2026, crc32(sweep|cell|method|metric|kind)])",
+  "effect_sizes": [
+    "Cohen d_z of the paired difference",
+    "Cliff's delta (signed as above)"
+  ],
+  "per_image": "mean difference per source image; fraction of images with CSFR ahead; image-level Wilcoxon",
+  "strongest_baseline": "per cell and metric, the comparison-family method with the best mean",
+  "cap_sensitivity": "psnr_hole is capped at 100 dB; its comparisons and the strongest-baseline choice are repeated on the patches on which no method of the cell (CSFR, comparison family, floor) reaches the cap at any seed; the primary analysis is unchanged",
+  "seeds": [
+    0,
+    1,
+    2
+  ]
+}

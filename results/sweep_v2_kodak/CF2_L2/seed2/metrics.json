@@ -1,0 +1,316 @@
+{
+  "schema": "csfr-sweep-v2",
+  "family": "CF2",
+  "level": "L2",
+  "frac": 0.15,
+  "seed": 2,
+  "n": 240,
+  "y_sha256": "38a3d83ecb42f64e9b634fcf027dae6b6fe1157a8d2979fac858fd5f94bd436a",
+  "mask_sha256": "cab6f4a522e7cebaa11489eec8351577993e4bbe6c569958d9a08085fbc59fe9",
+  "methods": {
+    "csfr": {
+      "kind": "csfr",
+      "runtime_s": 30.64030385017395,
+      "stored_dtype": "float32",
+      "storage_max_abs_error": 7.629314296764278e-06,
+      "solver": {
+        "lam_l1": 0.02,
+        "lam_tv": 0.1,
+        "lam_fc": 0.005,
+        "eps": 1.0,
+        "clip": true,
+        "tol": 1e-06,
+        "max_iter": 20000,
+        "check_every": 10,
+        "log_every": 100,
+        "restart": true,
+        "init": "zero",
+        "dtype": "float64"
+      },
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 0,
+        "psnr_hole_mean": 25.83161885809971,
+        "ssim_hole_mean": 0.6252808094084913,
+        "gmsd_hole_mean": 0.21369226741101136,
+        "gmsd_mean": 0.13445828320299255,
+        "hrp_mean": 0.4922438534802264,
+        "psnr_whole_mean": 32.97038200976999,
+        "mse_hole_mean": 479.7121686621189,
+        "psnr_hole_median": 24.667358757242365,
+        "n_converged": 240,
+        "iters_median": 610.0,
+        "gap_max": 9.998294828061197e-07
+      }
+    },
+    "csfr_tv_only": {
+      "kind": "csfr",
+      "runtime_s": 46.50165772438049,
+      "stored_dtype": "float32",
+      "storage_max_abs_error": 7.629211069115627e-06,
+      "solver": {
+        "lam_l1": 0.0,
+        "lam_tv": 0.1,
+        "lam_fc": 0.0,
+        "eps": 1.0,
+        "clip": true,
+        "tol": 1e-06,
+        "max_iter": 20000,
+        "check_every": 10,
+        "log_every": 100,
+        "restart": true,
+        "init": "zero",
+        "dtype": "float64"
+      },
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 0,
+        "psnr_hole_mean": 25.671506955526944,
+        "ssim_hole_mean": 0.6098021953074754,
+        "gmsd_hole_mean": 0.22303043568259284,
+        "gmsd_mean": 0.14454977973817448,
+        "hrp_mean": 0.4832816580893606,
+        "psnr_whole_mean": 32.77616304206069,
+        "mse_hole_mean": 552.2754604175436,
+        "psnr_hole_median": 24.469852172755168,
+        "n_converged": 240,
+        "iters_median": 730.0,
+        "gap_max": 9.99510559675418e-07
+      }
+    },
+    "zero_fill": {
+      "kind": "classical",
+      "runtime_s": 0.021777868270874023,
+      "workers": 8,
+      "stored_dtype": "uint8",
+      "storage_max_abs_error": 0.0,
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 0,
+        "psnr_hole_mean": 7.937753413638932,
+        "ssim_hole_mean": 0.03248645974262484,
+        "gmsd_hole_mean": 0.31456371736689853,
+        "gmsd_mean": 0.2623888631181064,
+        "hrp_mean": 4.161050649078499,
+        "psnr_whole_mean": 15.076516565309216,
+        "mse_hole_mean": 14618.628357239413,
+        "psnr_hole_median": 8.008623898300524
+      }
+    },
+    "bilinear": {
+      "kind": "classical",
+      "runtime_s": 4.030059814453125,
+      "workers": 8,
+      "stored_dtype": "float32",
+      "storage_max_abs_error": 0.0,
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 1,
+        "psnr_hole_mean": 24.943376215220518,
+        "ssim_hole_mean": 0.5888328634477885,
+        "gmsd_hole_mean": 0.18530863075926762,
+        "gmsd_mean": 0.10893371159560446,
+        "hrp_mean": 0.6212376585919354,
+        "psnr_whole_mean": 32.04803230175426,
+        "mse_hole_mean": 602.8568024966609,
+        "psnr_hole_median": 23.65070017675928
+      }
+    },
+    "inpaint_telea": {
+      "kind": "classical",
+      "runtime_s": 0.0567784309387207,
+      "workers": 8,
+      "stored_dtype": "uint8",
+      "storage_max_abs_error": 0.0,
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 1,
+        "psnr_hole_mean": 24.73113216951866,
+        "ssim_hole_mean": 0.6067426226914512,
+        "gmsd_hole_mean": 0.19778639940884904,
+        "gmsd_mean": 0.11709170786831831,
+        "hrp_mean": 0.6310621273190168,
+        "psnr_whole_mean": 31.835788256052403,
+        "mse_hole_mean": 574.3348503652524,
+        "psnr_hole_median": 23.657248959596675
+      }
+    },
+    "inpaint_ns": {
+      "kind": "classical",
+      "runtime_s": 0.0539240837097168,
+      "workers": 8,
+      "stored_dtype": "uint8",
+      "storage_max_abs_error": 0.0,
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 1,
+        "psnr_hole_mean": 24.763387255695744,
+        "ssim_hole_mean": 0.6014439609983129,
+        "gmsd_hole_mean": 0.19757635413145141,
+        "gmsd_mean": 0.11657061061423578,
+        "hrp_mean": 0.632440601449287,
+        "psnr_whole_mean": 31.868043342229484,
+        "mse_hole_mean": 585.3454964712356,
+        "psnr_hole_median": 23.668549075660295
+      }
+    },
+    "dictlearn": {
+      "kind": "classical",
+      "runtime_s": 42.813440561294556,
+      "workers": 8,
+      "stored_dtype": "float32",
+      "storage_max_abs_error": 0.0,
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 0,
+        "psnr_hole_mean": 21.092499988969788,
+        "ssim_hole_mean": 0.449143229487879,
+        "gmsd_hole_mean": 0.2544096059026668,
+        "gmsd_mean": 0.1568442329922865,
+        "hrp_mean": 0.4433015763298848,
+        "psnr_whole_mean": 28.231263140640067,
+        "mse_hole_mean": 1022.35944591774,
+        "psnr_hole_median": 20.413315390503612
+      }
+    },
+    "biharmonic": {
+      "kind": "classical",
+      "runtime_s": 0.4314565658569336,
+      "workers": 8,
+      "stored_dtype": "float32",
+      "storage_max_abs_error": 0.0,
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 1,
+        "psnr_hole_mean": 24.654683942834104,
+        "ssim_hole_mean": 0.6086152187635064,
+        "gmsd_hole_mean": 0.17449952305460095,
+        "gmsd_mean": 0.10134069531487228,
+        "hrp_mean": 0.7344339602502397,
+        "psnr_whole_mean": 31.759340029367845,
+        "mse_hole_mean": 713.2769264660136,
+        "psnr_hole_median": 23.130583576153104
+      }
+    },
+    "guleryuz": {
+      "kind": "classical",
+      "runtime_s": 25.627821922302246,
+      "workers": 8,
+      "stored_dtype": "float32",
+      "storage_max_abs_error": 0.0,
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 1,
+        "psnr_hole_mean": 26.09446293889551,
+        "ssim_hole_mean": 0.6326650604508721,
+        "gmsd_hole_mean": 0.2157857329827094,
+        "gmsd_mean": 0.13222322134624498,
+        "hrp_mean": 0.49488398131672695,
+        "psnr_whole_mean": 33.199119025429255,
+        "mse_hole_mean": 519.2906851731495,
+        "psnr_hole_median": 24.453548186194087
+      }
+    },
+    "fsr": {
+      "kind": "classical",
+      "runtime_s": 3.9430527687072754,
+      "workers": 8,
+      "stored_dtype": "uint8",
+      "storage_max_abs_error": 0.0,
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 2,
+        "psnr_hole_mean": 26.574663981357414,
+        "ssim_hole_mean": 0.6614339547058369,
+        "gmsd_hole_mean": 0.1660215633436402,
+        "gmsd_mean": 0.09468520717890892,
+        "hrp_mean": 0.5916094080081865,
+        "psnr_whole_mean": 33.64685286638886,
+        "mse_hole_mean": 408.7300612799598,
+        "psnr_hole_median": 25.29928760479564
+      }
+    },
+    "shiftmap": {
+      "kind": "classical",
+      "runtime_s": 5.999118089675903,
+      "workers": 8,
+      "stored_dtype": "uint8",
+      "storage_max_abs_error": 0.0,
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 0,
+        "psnr_hole_mean": 20.24409213357778,
+        "ssim_hole_mean": 0.4277555873157611,
+        "gmsd_hole_mean": 0.22001173323741022,
+        "gmsd_mean": 0.13854999539856702,
+        "hrp_mean": 0.6632295326184798,
+        "psnr_whole_mean": 27.38285528524806,
+        "mse_hole_mean": 1766.7565966211694,
+        "psnr_hole_median": 19.503809480661694
+      }
+    },
+    "criminisi": {
+      "kind": "classical",
+      "runtime_s": 5.732303857803345,
+      "workers": 8,
+      "fallback_patches": 0,
+      "stored_dtype": "uint8",
+      "storage_max_abs_error": 0.0,
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 2,
+        "psnr_hole_mean": 23.81445824756984,
+        "ssim_hole_mean": 0.5448515926619355,
+        "gmsd_hole_mean": 0.18612291007392817,
+        "gmsd_mean": 0.10783669305813876,
+        "hrp_mean": 0.7037070148737434,
+        "psnr_whole_mean": 30.88664713260129,
+        "mse_hole_mean": 826.5317461077524,
+        "psnr_hole_median": 21.93376645917512
+      }
+    },
+    "lama": {
+      "kind": "external",
+      "observed_max_abs_dev": 0.0,
+      "meta": {
+        "backend": "big-lama (simple-lama-inpainting 0.1.2)",
+        "resolution": "native",
+        "input": "grey replicated to RGB",
+        "observed_pixels": "composited back exactly",
+        "device": "cpu",
+        "torch": "2.15.0+cpu",
+        "numpy": "2.5.4",
+        "python": "3.14.6",
+        "platform": "Windows-11-10.0.26300-SP0",
+        "seconds": 13.928079843521118,
+        "seconds_per_item": 0.058033666014671324,
+        "n": 240
+      },
+      "status": "done",
+      "summary": {
+        "n": 240,
+        "n_exact": 0,
+        "psnr_hole_mean": 26.115703694636537,
+        "ssim_hole_mean": 0.6556121368539037,
+        "gmsd_hole_mean": 0.1482050236131034,
+        "gmsd_mean": 0.08259410721982624,
+        "hrp_mean": 0.7301530135531858,
+        "psnr_whole_mean": 33.25446684630682,
+        "mse_hole_mean": 432.5804077295005,
+        "psnr_hole_median": 24.708619027267886
+      }
+    }
+  }
+}

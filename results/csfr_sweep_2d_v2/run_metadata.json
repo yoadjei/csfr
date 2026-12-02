@@ -1,0 +1,58 @@
+{
+  "config": {
+    "experiment": "csfr_sweep_2d",
+    "description": "Constraint-driven reconstruction quality vs corruption severity on real DFRWS-2006 grayscale 64\u00d764 image patches.\n",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "device": "auto",
+    "precision": "float32",
+    "patches_path": "data/patches.npy",
+    "output_dir": "results/csfr_sweep_2d_v2",
+    "solver": {
+      "lam_l1": 0.02,
+      "lam_tv": 0.1,
+      "lam_fc": 0.005,
+      "max_iter": 600,
+      "lr": 2.0,
+      "ckpt_every": 150
+    },
+    "evaluation": {
+      "tv_thresh": 64.0,
+      "hf_thresh": 32.0
+    },
+    "families": [
+      "CF1",
+      "CF2",
+      "CF3",
+      "CF4"
+    ],
+    "levels": {
+      "L1": 0.05,
+      "L2": 0.15,
+      "L3": 0.3,
+      "L4": 0.5,
+      "L5": 0.7
+    }
+  },
+  "device": "cuda",
+  "n_cells": 20,
+  "environment": {
+    "python": "3.12.13",
+    "platform": "Linux-6.12.90+-x86_64-with-glibc2.35",
+    "processor": "x86_64",
+    "torch": "2.10.0+cu128",
+    "numpy": "2.5.1",
+    "scipy": "1.16.3",
+    "scikit-learn": "1.6.1",
+    "scikit-image": "0.25.2",
+    "opencv": "4.11.0",
+    "diffusers": "0.37.1",
+    "transformers": "5.0.0",
+    "cpu_count_physical": 2,
+    "total_ram_gb": 31.3
+  },
+  "patches_sha256": "2039e47488c641ffbd095d3d69a5e651c9de10e2401f5be6c02086daa3bed06c"
+}
