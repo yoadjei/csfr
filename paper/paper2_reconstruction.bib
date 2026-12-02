@@ -1,0 +1,784 @@
+%% paper2_reconstruction.bib — Bibliography for Paper 2 (CSFR Reconstruction)
+%% Includes shared references from Paper 1 + new references for reconstruction
+
+%%======================================================================
+%% shared references
+%%======================================================================
+
+
+
+@book{carrier2005forensics,
+  author    = {Carrier, Brian},
+  title     = {File System Forensic Analysis},
+  publisher = {Addison-Wesley Professional},
+  year      = {2005},
+  isbn      = {0-321-26817-2},
+  isbn    = {0-321-26817-2}
+}
+
+@article{calhoun2008sceadan,
+  author  = {Calhoun, William C. and Coles, Drue},
+  title   = {Predicting the Types of File Fragments},
+  journal = {Digital Investigation},
+  volume  = {5},
+  pages   = {S14--S20},
+  year    = {2008},
+  doi       = {10.1016/j.diin.2008.05.005}
+}
+
+
+@misc{daubert1993,
+  author = {{United States Supreme Court}},
+  title  = {Daubert v.\ {Merrell Dow Pharmaceuticals, Inc.}, 509 {U.S.} 579},
+  year   = {1993},
+  note   = {Leading case establishing admissibility standard for scientific expert testimony in US federal courts}
+}
+
+
+@article{shannon1948entropy,
+  author  = {Shannon, Claude E.},
+  title   = {A Mathematical Theory of Communication},
+  journal = {The Bell System Technical Journal},
+  volume  = {27},
+  number  = {3},
+  pages   = {379--423},
+  year    = {1948},
+  doi       = {10.1002/j.1538-7305.1948.tb00917.x}
+}
+
+
+%%======================================================================
+%% COMPRESSED SENSING — CORE THEORY
+%%======================================================================
+
+@article{candes2006robust,
+  author  = {Cand\`{e}s, Emmanuel J. and Romberg, Justin K. and Tao, Terence},
+  title   = {Robust Uncertainty Principles: Exact Signal Recovery from Highly Incomplete Frequency Information},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {52},
+  number  = {2},
+  pages   = {489--509},
+  year    = {2006},
+  doi     = {10.1109/TIT.2005.862083}
+}
+
+@article{donoho2006compressed,
+  author  = {Donoho, David L.},
+  title   = {Compressed Sensing},
+  journal = {IEEE Transactions on Information Theory},
+  volume  = {52},
+  number  = {4},
+  pages   = {1289--1306},
+  year    = {2006},
+  doi     = {10.1109/TIT.2006.871582}
+}
+
+@article{candes2006stable,
+  author  = {Cand\`{e}s, Emmanuel J. and Romberg, Justin K. and Tao, Terence},
+  title   = {Stable Signal Recovery from Incomplete and Inaccurate Measurements},
+  journal = {Communications on Pure and Applied Mathematics},
+  volume  = {59},
+  number  = {8},
+  pages   = {1207--1223},
+  year    = {2006},
+  doi     = {10.1002/cpa.20124}
+}
+
+@article{candes2008restricted,
+  author  = {Cand\`{e}s, Emmanuel J.},
+  title   = {The Restricted Isometry Property and Its Implications for Compressed Sensing},
+  journal = {Comptes Rendus Mathematique},
+  volume  = {346},
+  number  = {9--10},
+  pages   = {589--592},
+  year    = {2008},
+  doi     = {10.1016/j.crma.2008.03.014}
+}
+
+%%======================================================================
+%% REGULARIZATION AND INVERSE PROBLEMS
+%%======================================================================
+
+@article{rudin1992nonlinear,
+  author  = {Rudin, Leonid I. and Osher, Stanley and Fatemi, Emad},
+  title   = {Nonlinear Total Variation Based Noise Removal Algorithms},
+  journal = {Physica D: Nonlinear Phenomena},
+  volume  = {60},
+  number  = {1--4},
+  pages   = {259--268},
+  year    = {1992},
+  doi     = {10.1016/0167-2789(92)90242-F}
+}
+
+%%======================================================================
+%% DICTIONARY LEARNING AND SPARSE CODING
+%%======================================================================
+
+@article{elad2006image,
+  author  = {Elad, Michael and Aharon, Michal},
+  title   = {Image Denoising via Sparse and Redundant Representations over Learned Dictionaries},
+  journal = {IEEE Transactions on Image Processing},
+  volume  = {15},
+  number  = {12},
+  pages   = {3736--3745},
+  year    = {2006},
+  doi     = {10.1109/TIP.2006.881969}
+}
+
+@article{mairal2009online,
+  author  = {Mairal, Julien and Bach, Francis and Ponce, Jean and Sapiro, Guillermo},
+  title   = {Online Dictionary Learning for Sparse Coding},
+  journal = {Proceedings of the International Conference on Machine Learning (ICML)},
+  pages   = {689--696},
+  year    = {2009},
+  doi       = {10.1145/1553374.1553463}
+}
+
+@article{aharon2006ksvd,
+  author  = {Aharon, Michal and Elad, Michael and Bruckstein, Alfred},
+  title   = {{K-SVD}: An Algorithm for Designing Overcomplete Dictionaries for Sparse Representation},
+  journal = {IEEE Transactions on Signal Processing},
+  volume  = {54},
+  number  = {11},
+  pages   = {4311--4322},
+  year    = {2006},
+  doi     = {10.1109/TSP.2006.881199}
+}
+
+%%======================================================================
+%% CLASSICAL IMAGE INPAINTING
+%%======================================================================
+
+@article{bertalmio2000image,
+  author  = {Bertalmio, Marcelo and Sapiro, Guillermo and Caselles, Vicent and Ballester, Coloma},
+  title   = {Image Inpainting},
+  journal = {Proceedings of ACM SIGGRAPH},
+  pages   = {417--424},
+  year    = {2000},
+  doi     = {10.1145/344779.344972}
+}
+
+@article{criminisi2004region,
+  author  = {Criminisi, Antonio and P\'{e}rez, Patrick and Toyama, Kentaro},
+  title   = {Region Filling and Object Removal by Exemplar-Based Image Inpainting},
+  journal = {IEEE Transactions on Image Processing},
+  volume  = {13},
+  number  = {9},
+  pages   = {1200--1212},
+  year    = {2004},
+  doi     = {10.1109/TIP.2004.833105}
+}
+
+%%======================================================================
+%% DEEP LEARNING RECONSTRUCTION (CITED FOR CONTRAST)
+%%======================================================================
+
+@inproceedings{yu2018generative,
+  author    = {Yu, Jiahui and Lin, Zhe and Yang, Jimei and Shen, Xiaohui and Lu, Xin and Huang, Thomas S.},
+  title     = {Generative Image Inpainting with Contextual Attention},
+  booktitle = {Proceedings of the IEEE Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {5505--5514},
+  year      = {2018},
+  doi       = {10.1109/CVPR.2018.00577}
+}
+
+@inproceedings{suvorov2022resolution,
+  author    = {Suvorov, Roman and Logacheva, Elizaveta and Mashikhin, Anton and Remizova, Anastasia and Ashukha, Arsenii and Silvestrov, Aleksei and Kong, Naejin and Goka, Harshith and Park, Kiwoong and Lempitsky, Victor},
+  title     = {Resolution-Robust Large Mask Inpainting with {Fourier} Convolutions},
+  booktitle = {Proceedings of the IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  pages     = {2149--2159},
+  year      = {2022},
+  doi       = {10.1109/WACV51458.2022.00323}
+}
+
+@inproceedings{ho2020denoising,
+  author    = {Ho, Jonathan and Jain, Ajay and Abbeel, Pieter},
+  title     = {Denoising Diffusion Probabilistic Models},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  volume    = {33},
+  pages     = {6840--6851},
+  year      = {2020},
+  url       = {https://arxiv.org/abs/2006.11239}
+}
+
+@inproceedings{rombach2022high,
+  author    = {Rombach, Robin and Blattmann, Andreas and Lorenz, Dominik and Esser, Patrick and Ommer, Bj\"{o}rn},
+  title     = {High-Resolution Image Synthesis with Latent Diffusion Models},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {10684--10695},
+  year      = {2022},
+  doi       = {10.1109/CVPR52688.2022.01042}
+}
+
+@inproceedings{lugmayr2022repaint,
+  author    = {Lugmayr, Andreas and Danelljan, Martin and Romero, Andr\'{e}s and Yu, Fisher and Timofte, Radu and Van Gool, Luc},
+  title     = {{RePaint}: Inpainting Using Denoising Diffusion Probabilistic Models},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {11461--11471},
+  year      = {2022},
+  doi       = {10.1109/CVPR52688.2022.01117}
+}
+
+@inproceedings{zheng2019pluralistic,
+  author    = {Zheng, Chuanxia and Cham, Tat-Jen and Cai, Jianfei},
+  title     = {Pluralistic Image Completion},
+  booktitle = {Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {1438--1447},
+  year      = {2019},
+  doi       = {10.1109/CVPR.2019.00153}
+}
+
+%%======================================================================
+%% FORENSIC IMAGE ANALYSIS AND FILE CARVING
+%%======================================================================
+
+@book{casey2011digital,
+  author    = {Casey, Eoghan},
+  title     = {Digital Evidence and Computer Crime: Forensic Science, Computers, and the Internet},
+  edition   = {3rd},
+  publisher = {Academic Press},
+  year      = {2011},
+  isbn    = {978-0-12-374268-1}
+}
+
+@article{garfinkel2007carving,
+  author  = {Garfinkel, Simson L.},
+  title   = {Carving Contiguous and Fragmented Files with Fast Object Validation},
+  journal = {Digital Investigation},
+  volume  = {4},
+  pages   = {S2--S12},
+  year    = {2007},
+  doi     = {10.1016/j.diin.2007.06.017}
+}
+
+@inproceedings{poisel2013advanced,
+  author    = {Poisel, Rainer and Tjoa, Simon},
+  title     = {Forensics Investigations of Multimedia Data: A Review of the State-of-the-Art},
+  booktitle = {Sixth International Conference on IT Security Incident Management and IT Forensics (IMF)},
+  pages     = {48--61},
+  year      = {2011},
+  doi       = {10.1109/IMF.2011.14}
+}
+
+@inproceedings{mikus2005evaluation,
+  author    = {Mikus, Nick},
+  title     = {An Analysis of Disc Carving Techniques},
+  booktitle = {Naval Postgraduate School Technical Report},
+  year      = {2005},
+  url       = {http://dftt.sourceforge.net/}
+}
+
+@article{pal2009evolution,
+  author  = {Pal, Anandabrata and Memon, Nasir},
+  title   = {The Evolution of File Carving},
+  journal = {IEEE Signal Processing Magazine},
+  volume  = {26},
+  number  = {2},
+  pages   = {59--71},
+  year    = {2009},
+  doi     = {10.1109/msp.2008.931081}
+}
+
+%%======================================================================
+%% IMAGE QUALITY METRICS
+%%======================================================================
+
+@article{wang2004image,
+  author  = {Wang, Zhou and Bovik, Alan C. and Sheikh, Hamid R. and Simoncelli, Eero P.},
+  title   = {Image Quality Assessment: From Error Visibility to Structural Similarity},
+  journal = {IEEE Transactions on Image Processing},
+  volume  = {13},
+  number  = {4},
+  pages   = {600--612},
+  year    = {2004},
+  doi     = {10.1109/TIP.2003.819861}
+}
+
+%%======================================================================
+%% WAVELETS AND SIGNAL PROCESSING
+%%======================================================================
+
+%%======================================================================
+%% SOFTWARE
+%%======================================================================
+
+
+%%======================================================================
+%% forensic admissibility and legal
+%%======================================================================
+
+@article{swgde2023,
+  author  = {{Scientific Working Group on Digital Evidence (SWGDE)}},
+  title   = {Best Practices for Digital and Multimedia Evidence},
+  journal = {SWGDE Documents},
+  year    = {2023},
+  note    = {Version 4.0},
+  url     = {https://www.swgde.org/documents/published-complete-listing/}
+}
+
+@article{bhadra2021hallucinations,
+  author  = {Bhadra, Sayantan and Kelkar, Varun A. and Brooks, Frank J. and Anastasio, Mark A.},
+  title   = {On Hallucinations in Tomographic Image Reconstruction},
+  journal = {IEEE Transactions on Medical Imaging},
+  volume  = {40},
+  number  = {11},
+  pages   = {3249--3260},
+  year    = {2021},
+  doi     = {10.1109/TMI.2021.3077857}
+}
+
+@article{farid2009digital,
+  author  = {Farid, Hany},
+  title   = {Image Forgery Detection},
+  journal = {IEEE Signal Processing Magazine},
+  volume  = {26},
+  number  = {2},
+  pages   = {16--25},
+  year    = {2009},
+  doi     = {10.1109/MSP.2008.931079}
+}
+
+@article{telea2004image,
+  author  = {Telea, Alexandru},
+  title   = {An Image Inpainting Technique Based on the Fast Marching Method},
+  journal = {Journal of Graphics Tools},
+  volume  = {9},
+  number  = {1},
+  pages   = {23--34},
+  year    = {2004},
+  doi     = {10.1080/10867651.2004.10487596}
+}
+
+@inproceedings{corneanu2024latentpaint,
+  author    = {Corneanu, Ciprian and Gadde, Raghudeep and Martinez, Aleix M.},
+  title     = {LatentPaint: Image Inpainting in Latent Space with Diffusion Models},
+  booktitle = {IEEE/CVF Winter Conference on Applications of Computer Vision (WACV)},
+  year      = {2024},
+  doi       = {10.1109/WACV57701.2024.00428}
+}
+
+@article{grechka2024gradpaint,
+  author  = {Grechka, Asya and Couairon, Guillaume and Cord, Matthieu},
+  title   = {GradPaint: Gradient-guided inpainting with diffusion models},
+  journal = {Computer Vision and Image Understanding},
+  volume  = {240},
+  pages   = {103928},
+  year    = {2024},
+  doi     = {10.1016/j.cviu.2024.103928}
+}
+
+@article{garfinkel2009bringing,
+  author  = {Garfinkel, Simson and Farrell, Paul and Roussev, Vassil and Dinolt, George},
+  title   = {Bringing Science to Digital Forensics with Standardized Forensic Corpora},
+  journal = {Digital Investigation},
+  volume  = {6},
+  pages   = {S2--S11},
+  year    = {2009},
+  doi     = {10.1016/j.diin.2009.06.016}
+}
+
+@article{horsman2024sources,
+  author  = {Horsman, Graeme},
+  title   = {Sources of Error in Digital Forensics},
+  journal = {Forensic Science International: Digital Investigation},
+  volume  = {48},
+  pages   = {301693},
+  year    = {2024},
+  doi     = {10.1016/j.fsidi.2024.301693}
+}
+
+@inproceedings{arslan2024reliability,
+  author    = {Arslan, {\c{C}}etin and Ata, Sefa},
+  title     = {The Reliability of Digital Evidence in Criminal Proceedings and the Potential
+               Utilization of Artificial Intelligence in the Evidence Evaluation Process},
+  booktitle = {12th International Symposium on Digital Forensics and Security (ISDFS)},
+  pages     = {1--4},
+  year      = {2024},
+  doi       = {10.1109/ISDFS60797.2024.10527346}
+}
+
+@inproceedings{tivnan2024hallucination,
+  author    = {Tivnan, Matthew and Yoon, Siyeop and Chen, Zhennong and Li, Xiang
+               and Wu, Dufan and Li, Quanzheng},
+  title     = {Hallucination Index: An Image Quality Metric for Generative Reconstruction Models},
+  booktitle = {Medical Image Computing and Computer Assisted Intervention (MICCAI)},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {449--458},
+  year      = {2024},
+  doi       = {10.1007/978-3-031-72117-5_42}
+}
+
+@inproceedings{kingma2015adam,
+  author    = {Kingma, Diederik P. and Ba, Jimmy},
+  title     = {Adam: A Method for Stochastic Optimization},
+  booktitle = {3rd International Conference on Learning Representations (ICLR)},
+  year      = {2015},
+  url       = {https://arxiv.org/abs/1412.6980}
+}
+
+@article{wilcoxon1945individual,
+  author  = {Wilcoxon, Frank},
+  title   = {Individual Comparisons by Ranking Methods},
+  journal = {Biometrics Bulletin},
+  volume  = {1},
+  number  = {6},
+  pages   = {80--83},
+  year    = {1945},
+  doi     = {10.2307/3001968}
+}
+
+@article{holm1979simple,
+  author  = {Holm, Sture},
+  title   = {A Simple Sequentially Rejective Multiple Test Procedure},
+  journal = {Scandinavian Journal of Statistics},
+  volume  = {6},
+  number  = {2},
+  pages   = {65--70},
+  year    = {1979},
+  url     = {https://www.jstor.org/stable/4615733}
+}
+
+@book{cohen1988statistical,
+  author    = {Cohen, Jacob},
+  title     = {Statistical Power Analysis for the Behavioral Sciences},
+  edition   = {2nd},
+  publisher = {Lawrence Erlbaum Associates},
+  year      = {1988},
+  isbn      = {978-0-8058-0283-2}
+}
+
+@article{cliff1993dominance,
+  author  = {Cliff, Norman},
+  title   = {Dominance Statistics: Ordinal Analyses to Answer Ordinal Questions},
+  journal = {Psychological Bulletin},
+  volume  = {114},
+  number  = {3},
+  pages   = {494--509},
+  year    = {1993},
+  doi     = {10.1037/0033-2909.114.3.494}
+}
+
+%%======================================================================
+%% ieee-venue references added for the ieee access revision (all dois verified against crossref)
+%%======================================================================
+
+@article{le2024unfolded,
+  author    = {Le, Hoang Trieu Vy and Repetti, Audrey and Pustelnik, Nelly},
+  title     = {Unfolded Proximal Neural Networks for Robust Image Gaussian Denoising},
+  journal   = {IEEE Transactions on Image Processing},
+  volume    = {33},
+  pages     = {4475--4487},
+  year      = {2024},
+  doi       = {10.1109/TIP.2024.3437219}
+}
+
+@inproceedings{liu2023bitstream,
+  author    = {Liu, Wenyang and Wang, Yi and Yap, Kim-Hui and Chau, Lap-Pui},
+  title     = {Bitstream-Corrupted {JPEG} Images are Restorable: Two-stage Compensation and Alignment Framework for Image Restoration},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {9979--9988},
+  year      = {2023},
+  doi       = {10.1109/cvpr52729.2023.00962}
+}
+
+@article{uzun2015carving,
+  author    = {Uzun, Erkam and Sencar, Husrev Taha},
+  title     = {Carving Orphaned {JPEG} File Fragments},
+  journal   = {IEEE Transactions on Information Forensics and Security},
+  volume    = {10},
+  number    = {8},
+  pages     = {1549--1563},
+  year      = {2015},
+  doi       = {10.1109/TIFS.2015.2416685}
+}
+
+@article{cozzolino2020noiseprint,
+  author    = {Cozzolino, Davide and Verdoliva, Luisa},
+  title     = {Noiseprint: A {CNN}-Based Camera Model Fingerprint},
+  journal   = {IEEE Transactions on Information Forensics and Security},
+  volume    = {15},
+  pages     = {144--159},
+  year      = {2020},
+  doi       = {10.1109/TIFS.2019.2916364}
+}
+
+@article{zhuo2022selfadversarial,
+  author    = {Zhuo, Long and Tan, Shunquan and Li, Bin and Huang, Jiwu},
+  title     = {Self-Adversarial Training Incorporating Forgery Attention for Image Forgery Localization},
+  journal   = {IEEE Transactions on Information Forensics and Security},
+  volume    = {17},
+  pages     = {819--834},
+  year      = {2022},
+  doi       = {10.1109/TIFS.2022.3152362}
+}
+
+@article{wu2022robust,
+  author    = {Wu, Haiwei and Zhou, Jiantao and Tian, Jinyu and Liu, Jun and Qiao, Yu},
+  title     = {Robust Image Forgery Detection Against Transmission Over Online Social Networks},
+  journal   = {IEEE Transactions on Information Forensics and Security},
+  volume    = {17},
+  pages     = {443--456},
+  year      = {2022},
+  doi       = {10.1109/TIFS.2022.3144878}
+}
+
+@article{ma2024sensitivity,
+  author    = {Ma, Li and Zhao, Yifan and Peng, Peixi and Tian, Yonghong},
+  title     = {Sensitivity Decouple Learning for Image Compression Artifacts Reduction},
+  journal   = {IEEE Transactions on Image Processing},
+  volume    = {33},
+  pages     = {3620--3633},
+  year      = {2024},
+  doi       = {10.1109/TIP.2024.3403034}
+}
+
+@article{zhang2024scalable,
+  author    = {Zhang, Kevin and Kulshrestha, Sakshum and Metzler, Christopher A.},
+  title     = {A Scalable Training Strategy for Blind Multi-Distribution Noise Removal},
+  journal   = {IEEE Transactions on Image Processing},
+  volume    = {33},
+  pages     = {6216--6226},
+  year      = {2024},
+  doi       = {10.1109/tip.2024.3482185}
+}
+
+@article{edupuganti2021uncertainty,
+  author    = {Edupuganti, Vineet and Mardani, Morteza and Vasanawala, Shreyas and Pauly, John},
+  title     = {Uncertainty Quantification in Deep {MRI} Reconstruction},
+  journal   = {IEEE Transactions on Medical Imaging},
+  volume    = {40},
+  number    = {1},
+  pages     = {239--250},
+  year      = {2021},
+  doi       = {10.1109/TMI.2020.3025065}
+}
+
+@article{ekmekci2022uncertainty,
+  author    = {Ekmekci, Canberk and Cetin, Mujdat},
+  title     = {Uncertainty Quantification for Deep Unrolling-Based Computational Imaging},
+  journal   = {IEEE Transactions on Computational Imaging},
+  volume    = {8},
+  pages     = {1195--1209},
+  year      = {2022},
+  doi       = {10.1109/TCI.2022.3233185}
+}
+
+@article{narnhofer2022bayesian,
+  author    = {Narnhofer, Dominik and Effland, Alexander and Kobler, Erich and Hammernik, Kerstin and Knoll, Florian and Pock, Thomas},
+  title     = {Bayesian Uncertainty Estimation of Learned Variational {MRI} Reconstruction},
+  journal   = {IEEE Transactions on Medical Imaging},
+  volume    = {41},
+  number    = {2},
+  pages     = {279--291},
+  year      = {2022},
+  doi       = {10.1109/TMI.2021.3112040}
+}
+
+@inproceedings{mou2022deep,
+  author    = {Mou, Chong and Wang, Qian and Zhang, Jian},
+  title     = {Deep Generalized Unfolding Networks for Image Restoration},
+  booktitle = {IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)},
+  pages     = {17378--17389},
+  year      = {2022},
+  doi       = {10.1109/CVPR52688.2022.01688}
+}
+
+%%======================================================================
+%% ROUND 2: SPARSE AND TV INPAINTING, CONVERGENT SOLVERS, SENSITIVITY
+%% Every DOI below was checked against the Crossref record on 2026-11-09.
+%%======================================================================
+
+@article{guleryuz2006nonlinear,
+  author  = {Guleryuz, Onur G.},
+  title   = {Nonlinear Approximation Based Image Recovery Using Adaptive Sparse Reconstructions and Iterated Denoising---Part {I}: Theory},
+  journal = {IEEE Transactions on Image Processing},
+  volume  = {15},
+  number  = {3},
+  pages   = {539--554},
+  year    = {2006},
+  doi     = {10.1109/TIP.2005.863057}
+}
+
+@article{elad2005simultaneous,
+  author  = {Elad, Michael and Starck, Jean-Luc and Querre, Philippe and Donoho, David L.},
+  title   = {Simultaneous Cartoon and Texture Image Inpainting Using Morphological Component Analysis ({MCA})},
+  journal = {Applied and Computational Harmonic Analysis},
+  volume  = {19},
+  number  = {3},
+  pages   = {340--358},
+  year    = {2005},
+  doi     = {10.1016/j.acha.2005.03.005}
+}
+
+@article{chan2002mathematical,
+  author  = {Chan, Tony F. and Shen, Jianhong},
+  title   = {Mathematical Models for Local Nontexture Inpaintings},
+  journal = {SIAM Journal on Applied Mathematics},
+  volume  = {62},
+  number  = {3},
+  pages   = {1019--1043},
+  year    = {2002},
+  doi     = {10.1137/S0036139900368844}
+}
+
+@article{beck2009fast,
+  author  = {Beck, Amir and Teboulle, Marc},
+  title   = {A Fast Iterative Shrinkage-Thresholding Algorithm for Linear Inverse Problems},
+  journal = {SIAM Journal on Imaging Sciences},
+  volume  = {2},
+  number  = {1},
+  pages   = {183--202},
+  year    = {2009},
+  doi     = {10.1137/080716542}
+}
+
+@article{chambolle2011first,
+  author  = {Chambolle, Antonin and Pock, Thomas},
+  title   = {A First-Order Primal-Dual Algorithm for Convex Problems with Applications to Imaging},
+  journal = {Journal of Mathematical Imaging and Vision},
+  volume  = {40},
+  number  = {1},
+  pages   = {120--145},
+  year    = {2011},
+  doi     = {10.1007/s10851-010-0251-1}
+}
+
+@article{odonoghue2015adaptive,
+  author  = {O'Donoghue, Brendan and Cand\`{e}s, Emmanuel},
+  title   = {Adaptive Restart for Accelerated Gradient Schemes},
+  journal = {Foundations of Computational Mathematics},
+  volume  = {15},
+  number  = {3},
+  pages   = {715--732},
+  year    = {2015},
+  doi     = {10.1007/s10208-013-9150-3}
+}
+
+@article{frank1956algorithm,
+  author  = {Frank, Marguerite and Wolfe, Philip},
+  title   = {An Algorithm for Quadratic Programming},
+  journal = {Naval Research Logistics Quarterly},
+  volume  = {3},
+  number  = {1--2},
+  pages   = {95--110},
+  year    = {1956},
+  doi     = {10.1002/nav.3800030109}
+}
+
+@article{charbonnier1997deterministic,
+  author  = {Charbonnier, Pierre and Blanc-F\'{e}raud, Laure and Aubert, Gilles and Barlaud, Michel},
+  title   = {Deterministic Edge-Preserving Regularization in Computed Imaging},
+  journal = {IEEE Transactions on Image Processing},
+  volume  = {6},
+  number  = {2},
+  pages   = {298--311},
+  year    = {1997},
+  doi     = {10.1109/83.551699}
+}
+
+@article{hestenes1952methods,
+  author  = {Hestenes, Magnus R. and Stiefel, Eduard},
+  title   = {Methods of Conjugate Gradients for Solving Linear Systems},
+  journal = {Journal of Research of the National Bureau of Standards},
+  volume  = {49},
+  number  = {6},
+  pages   = {409--436},
+  year    = {1952},
+  doi     = {10.6028/jres.049.044}
+}
+
+@book{dontchev2014implicit,
+  author    = {Dontchev, Asen L. and Rockafellar, R. Tyrrell},
+  title     = {Implicit Functions and Solution Mappings},
+  edition   = {2},
+  series    = {Springer Series in Operations Research and Financial Engineering},
+  publisher = {Springer},
+  address   = {New York},
+  year      = {2014},
+  doi       = {10.1007/978-1-4939-1037-3}
+}
+
+@article{candes2007sparsity,
+  author  = {Cand\`{e}s, Emmanuel and Romberg, Justin},
+  title   = {Sparsity and Incoherence in Compressive Sampling},
+  journal = {Inverse Problems},
+  volume  = {23},
+  number  = {3},
+  pages   = {969--985},
+  year    = {2007},
+  doi     = {10.1088/0266-5611/23/3/008}
+}
+
+@article{xue2014gradient,
+  author  = {Xue, Wufeng and Zhang, Lei and Mou, Xuanqin and Bovik, Alan C.},
+  title   = {Gradient Magnitude Similarity Deviation: A Highly Efficient Perceptual Image Quality Index},
+  journal = {IEEE Transactions on Image Processing},
+  volume  = {23},
+  number  = {2},
+  pages   = {684--695},
+  year    = {2014},
+  doi     = {10.1109/TIP.2013.2293423}
+}
+
+@article{makhoul1980fast,
+  author  = {Makhoul, John},
+  title   = {A Fast Cosine Transform in One and Two Dimensions},
+  journal = {IEEE Transactions on Acoustics, Speech, and Signal Processing},
+  volume  = {28},
+  number  = {1},
+  pages   = {27--34},
+  year    = {1980},
+  doi     = {10.1109/TASSP.1980.1163351}
+}
+
+@article{vaiter2017degrees,
+  author  = {Vaiter, Samuel and Deledalle, Charles and Fadili, Jalal and Peyr\'{e}, Gabriel and Dossal, Charles},
+  title   = {The Degrees of Freedom of Partly Smooth Regularizers},
+  journal = {Annals of the Institute of Statistical Mathematics},
+  volume  = {69},
+  number  = {4},
+  pages   = {791--832},
+  year    = {2017},
+  doi     = {10.1007/s10463-016-0563-z}
+}
+
+@article{deledalle2014stein,
+  author  = {Deledalle, Charles-Alban and Vaiter, Samuel and Fadili, Jalal and Peyr\'{e}, Gabriel},
+  title   = {Stein Unbiased {GrAdient} Estimator of the Risk ({SUGAR}) for Multiple Parameter Selection},
+  journal = {SIAM Journal on Imaging Sciences},
+  volume  = {7},
+  number  = {4},
+  pages   = {2448--2487},
+  year    = {2014},
+  doi     = {10.1137/140968045}
+}
+
+@article{damelin2018surface,
+  author  = {Damelin, Steven B. and Hoang, N. S.},
+  title   = {On Surface Completion and Image Inpainting by Biharmonic Functions: Numerical Aspects},
+  journal = {International Journal of Mathematics and Mathematical Sciences},
+  volume  = {2018},
+  pages   = {3950312},
+  year    = {2018},
+  doi     = {10.1155/2018/3950312}
+}
+
+@article{seiler2015resampling,
+  author  = {Seiler, J\"{u}rgen and Jonscher, Markus and Sch\"{o}berl, Michael and Kaup, Andr\'{e}},
+  title   = {Resampling Images to a Regular Grid From a Non-Regular Subset of Pixel Positions Using Frequency Selective Reconstruction},
+  journal = {IEEE Transactions on Image Processing},
+  volume  = {24},
+  number  = {11},
+  pages   = {4540--4555},
+  year    = {2015},
+  doi     = {10.1109/TIP.2015.2463084}
+}
+
+@inproceedings{pritch2009shift,
+  author    = {Pritch, Yael and Kav-Venaki, Eitam and Peleg, Shmuel},
+  title     = {Shift-Map Image Editing},
+  booktitle = {IEEE 12th International Conference on Computer Vision (ICCV)},
+  pages     = {151--158},
+  year      = {2009},
+  doi       = {10.1109/ICCV.2009.5459159}
+}

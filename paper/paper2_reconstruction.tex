@@ -1,0 +1,1235 @@
+\documentclass[final,3p]{elsarticle}
+
+%% Packages
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{amsfonts}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\hypersetup{hypertexnames=false}
+\usepackage[protrusion=true,expansion=false]{microtype}
+\usepackage{xcolor}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{placeins}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{lineno}
+
+%% Every number stated in running text (generated; see scripts/render_numbers_v2.py).
+\input{numbers_v2}
+\newtheorem{proposition}{Proposition}
+%% A finding not yet written because its result does not exist yet; the
+%% submission gate (scripts/verify.sh) fails while any remains.
+\newcommand{\resultpending}[1]{\textbf{[pending: #1]}}
+
+%% Allow emergency stretch to prevent overfull hboxes
+\emergencystretch=2em
+
+%% Force black text throughout
+\color{black}
+
+%%----------------------------------------------------------------------
+%% Blinding switch. \anonymousfalse -> named manuscript (single-blind, e.g.
+%% FSI:DI). \anonymoustrue -> author-identifying material suppressed for
+%% double-blind submission. Set exactly one.
+\newif\ifanonymous
+\anonymousfalse
+
+%% Repository link. Deliberately independent of the blinding switch: the
+%% author block and the code link are separate decisions, and tying them
+%% together forces one to change whenever the other does. Set this to the
+%% anonymised mirror or to the public repository as the venue requires.
+\newcommand{\repourl}{https://anonymous.4open.science/r/csfr/}
+%%----------------------------------------------------------------------
+
+\begin{document}
+
+\begin{frontmatter}
+
+\title{Constraint-Driven Sparse Reconstruction of Forensic Image Fragments with a Validated Sensitivity Record}
+
+\ifanonymous
+  \author{}
+  \address{Author and affiliation details removed for double-blind review}
+\else
+  \author[1]{Benjamin Tei Partey\corref{cor1}}
+  \ead{parteybenjamintei@knust.edu.gh}
+  \author[1]{Yaw Osei Adjei}
+  \author[1]{Kwabena Owusu-Agyemang}
+  \author[1]{Gaddafi Abdul-Salaam}
+  \author[1]{Eric Okpoti}
+  \cortext[cor1]{Corresponding author}
+  \address[1]{Department of Computer Science, Kwame Nkrumah University of Science and Technology, Kumasi, Ghana}
+\fi
+
+%%----------------------------------------------------------------------
+\begin{abstract}
+An examiner who reconstructs lost image regions must say how the result depends on the surviving pixels. This paper measures what such an audit costs in accuracy. CSFR (constraint-driven sparse fragment reconstruction) returns the unique minimiser of a strictly convex objective, with the observed pixels and the 8-bit range as hard constraints. A Frank--Wolfe gap certifies each output, and a sensitivity record gives its derivative with respect to the observed pixels. The record meets its fidelity criterion against re-solves for \recSrfPooled\% of \recNQueries\ queries. CSFR is compared with \methodsTotal\ methods, one learned, on three patch corpora, byte-corrupted JPEGs, colour images and two downstream tasks. On \corpusGovN\ document patches, block-DCT thresholding is ahead of CSFR under scattered loss at every level, by \qGovCFoneBehindMin\ to \qGovCFoneBehindMax\,dB in hole PSNR, and LaMa is ahead under burst loss. Under contiguous loss CSFR is \qGovCFfourBehindMin\ to \qGovCFthreeBehindMax\,dB behind the strongest method in the mean, because it fills blank page slightly dark where other methods reproduce it exactly; on the other patches it is ahead at every level. In byte-corrupted JPEG files, with masks a decoder or carver can build, CSFR minus the strongest classical method is \jpegImpClassMin\ to \jpegImpClassMax\,dB, significant only under truncation. CSFR takes \benchCsfrMsMin\ to \benchCsfrMsMax\,ms per patch. In digit classification and OCR, its reconstructions are read no better than the strongest classical method's. CSFR suits contiguous loss where an audit is required. Its certificate and record make the computation checkable; they do not make a reconstruction correct.
+\end{abstract}
+
+\begin{keyword}
+Auditability \sep Constraint-Driven Inference \sep Convex Optimisation \sep Digital Forensics \sep Image Inpainting \sep Image Reconstruction \sep Reproducibility \sep Sensitivity Analysis \sep Sparse Reconstruction
+\end{keyword}
+
+\end{frontmatter}
+
+%%======================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Image evidence is among the most frequently encountered artefact classes in digital forensics. Photographs, screenshots, document scans and CCTV stills are routinely recovered from unallocated space, slack space, swap files and damaged media~\cite{carrier2005forensics,casey2011digital,garfinkel2007carving}. Recovered images are often fragmented, partially overwritten or truncated, and reconstructing a usable image from such evidence comes before most downstream tasks: identification, optical character recognition and human review.
+
+Three kinds of tool are available, and each falls short for an examiner in a different way. Signature-based carvers recover whole files but do not reconstruct damaged regions~\cite{pal2009evolution,garfinkel2007carving}. Deep generative inpainters produce convincing completions~\cite{yu2018generative,suvorov2022resolution,ho2020denoising,rombach2022high,lugmayr2022repaint}, but each imputed pixel is drawn from a prior learned on other images. Such a pixel is a plausible inference that depends on more than the recovered data~\cite{bhadra2021hallucinations,horsman2024sources,arslan2024reliability}, which may raise questions under reliability standards for expert evidence~\cite{daubert1993}. Classical inpainting and interpolation use only the image under examination and are the natural comparison for an evidential tool. They answer a narrower question than an examiner asks, however: they return pixels, but no statement of how accurately the computation was carried out or of how each imputed value depends on the observed ones.
+
+This paper asks whether a reconstruction can come with both statements, and what they cost in accuracy. CSFR (constraint-driven sparse fragment reconstruction) computes the unique minimiser of a strictly convex objective, with the observed pixels and the 8-bit range as hard constraints; the objective combines a smoothed DCT sparsity term, total variation and a high-frequency penalty. Each converged output carries a certificate that bounds its suboptimality relative to that minimiser. It also carries a sensitivity record, the Jacobian of the solution map with respect to the observed pixels, whose accuracy is checked by solving perturbed problems again. The design deliberately gives up two things. The first is priors learned outside the image. The second is non-convex steps, such as iterated hard thresholding, which can be more accurate but admit neither a certificate nor a differentiable solution map.
+
+\subsection{Contributions}
+
+\begin{enumerate}
+  \item \textbf{A certified convex reconstruction.} The problem is stated exactly as it is solved, with every constant, and shown to have a unique minimiser (Section~\ref{sec:problem}). Projected FISTA with adaptive restart reaches it. A Frank--Wolfe gap with a calibrated tolerance certifies each output that converges, and an output that does not is reported as such (Section~\ref{sec:framework:solver}).
+  \item \textbf{A validated sensitivity record.} The record is the derivative of the solution map, and its rows provably sum to one whenever no imputed pixel is at a bound of the range. Its accuracy is measured against re-solves at two tolerances (Sensitivity Record Fidelity), and it is compared with the exact record of linear interpolation and with finite-difference records of PDE inpainting (Sections~\ref{sec:framework:audit}, \ref{sec:results:fidelity} and~\ref{sec:results:records}).
+  \item \textbf{A forensic-realism evaluation.} It covers JPEG files corrupted at the byte level and decoded by a standard decoder, with three ways of obtaining the mask; the effect of errors in the mask; and full-resolution colour images (Sections~\ref{sec:results:jpeg}, \ref{sec:results:maskerr} and~\ref{sec:results:fullres}).
+  \item \textbf{A same-harness comparison with accuracy reported as measured.} CSFR is compared with \methodsTotal\ methods, \methodsClassical\ classical and one learned, on three patch corpora with cluster-aware statistics. The evaluation adds a constraint ablation, a comparison with a fixed-budget solver and two downstream tasks (Sections~\ref{sec:experiments} and~\ref{sec:results}). It reports where CSFR is not the most accurate method as plainly as where it is.
+\end{enumerate}
+
+The evaluation supports three findings. First, the accuracy cost of the audit depends on the loss regime. Under scattered loss, block-DCT thresholding, a non-convex iteration, is ahead of CSFR at every level of all three corpora, by \qGovCFoneBehindMin\ to \qGovCFoneBehindMax\,dB on the primary corpus. Under contiguous loss, CSFR is ahead of the strongest method at every level on the document patches that no method reconstructs exactly, and its mean deficit comes from blank page. Second, errors in the mask are asymmetric: in every burst and contiguous-loss cell of the mask experiment, every method compared loses more from a one-pixel dilation, which marks lost pixels observed, than from a two-pixel erosion, which marks observed pixels missing. Third, the certificate and the record do not make a reconstruction easier to recognise: in digit classification and OCR, CSFR's reconstructions are read no better than those of the strongest classical method.
+
+%%======================================================================
+\section{Related Work}
+\label{sec:related}
+
+\textbf{Sparse and variational inpainting.} Filling a hole from the rest of the image has both convex and non-convex solutions. Variational methods propagate structure inward from the boundary. Examples include PDE inpainting~\cite{bertalmio2000image}, total variation~\cite{rudin1992nonlinear}, Chan--Shen models~\cite{chan2002mathematical}, fast marching~\cite{telea2004image} and biharmonic interpolation~\cite{damelin2018surface}. Sparse methods fill the hole with a signal that is sparse in a transform or a learned dictionary:
+\begin{itemize}
+  \item morphological component analysis separates cartoon and texture layers using TV and a DCT dictionary~\cite{elad2005simultaneous};
+  \item Guleryuz iterates hard thresholding of overlapping block DCTs~\cite{guleryuz2006nonlinear};
+  \item frequency-selective reconstruction fits a sparse Fourier model block by block~\cite{seiler2015resampling};
+  \item dictionary methods learn their atoms from the image itself~\cite{elad2006image,mairal2009online,aharon2006ksvd}.
+\end{itemize}
+Exemplar and shift-map methods copy content from elsewhere in the image~\cite{criminisi2004region,pritch2009shift}. CSFR belongs to the convex sparse-plus-TV family. Its objective is close to that of morphological component analysis, without the layer separation. This paper places the families above under one harness for direct comparison (Section~\ref{sec:experiments:methods}), rather than ranking them from separate literature reports.
+
+\textbf{Compressed sensing.} Sparse signals can be recovered from few incoherent measurements by convex $\ell_{1}$ minimisation~\cite{candes2006robust,donoho2006compressed,candes2006stable}, with the restricted isometry property~\cite{candes2008restricted} and incoherence~\cite{candes2007sparsity} as sufficient conditions. These results motivate the sparsity term, but their conditions concern random measurements and cannot be checked for an individual mask. Section~\ref{sec:problem:oracle} replaces them with a per-mask measurement.
+
+\textbf{Convergent first-order methods.} Problems of this kind are solved with convergence guarantees by accelerated proximal gradient~\cite{beck2009fast}, by primal--dual splitting for TV-type problems~\cite{chambolle2011first} and with adaptive restart~\cite{odonoghue2015adaptive}. The Frank--Wolfe gap~\cite{frank1956algorithm} bounds suboptimality over a compact set. CSFR uses these methods unchanged. What matters for evidence is that the solver runs to a certificate and that the certificate is released with every output. The reconstruction is then a function of the evidence, not of an iteration budget.
+
+\textbf{Sensitivity of regularised solutions.} The derivative of the solution of a regularised inverse problem with respect to its observations has been studied for risk estimation and parameter selection. It gives the degrees of freedom of partly smooth regularisers~\cite{vaiter2017degrees}, and SUGAR differentiates it through iterative solvers~\cite{deledalle2014stein}. At a smooth minimiser, the implicit function theorem~\cite{dontchev2014implicit} gives it directly. CSFR uses the same object for a different purpose: as a per-pixel record of how the output depends on the evidence, validated against re-solved perturbed problems.
+
+\textbf{Generative inpainting.} Generative methods sample the hole from a prior fitted to an external corpus. Examples are GAN completion~\cite{yu2018generative}, Fourier-convolutional large-mask inpainting~\cite{suvorov2022resolution}, denoising~\cite{ho2020denoising} and latent~\cite{rombach2022high} diffusion, RePaint~\cite{lugmayr2022repaint}, pluralistic completion~\cite{zheng2019pluralistic}, and latent- and gradient-guided inpainters~\cite{corneanu2024latentpaint,grechka2024gradpaint}. Learned restoration more broadly shares the dependence on weights fitted outside the fragment. This includes unfolded networks~\cite{le2024unfolded,mou2022deep}, compression-artefact reduction~\cite{ma2024sensitivity} and blind denoising~\cite{zhang2024scalable}. Such methods may be the better tool for triage and lead generation. When a reconstruction is offered as evidence, however, a learned prior prevents deriving each output pixel from the examined input. LaMa~\cite{suvorov2022resolution} is evaluated on this paper's corpora, so that what the choice of no learned prior costs in accuracy is measured.
+
+\textbf{File carving.} Carving~\cite{garfinkel2007carving,pal2009evolution,poisel2013advanced,mikus2005evaluation} locates and orders fragments without reconstructing their damaged regions. This includes content-based fragment classification~\cite{calhoun2008sceadan} with entropy measures~\cite{shannon1948entropy}, and the recovery of JPEG fragments whose headers are missing~\cite{uzun2015carving}. Learned repair of bitstream-corrupted JPEGs works at the codec level, with a learned prior~\cite{liu2023bitstream}. CSFR complements a carver: it operates in the decoded pixel domain on the fragments that the carver has located.
+
+\textbf{Reliability of forensic methods.} Daubert~\cite{daubert1993} and SWGDE guidance~\cite{swgde2023} emphasise testability, known error rates and documentation, and Farid~\cite{farid2009digital} surveys the legal context of image forensics. Regularised reconstruction can itself create features absent from the object, particularly in the null space of the measurement operator~\cite{bhadra2021hallucinations,tivnan2024hallucination}, and the forensics literature has begun to formalise tool error and its disclosure~\cite{horsman2024sources,arslan2024reliability}. CSFR does not remove the null-space problem. Its certificate and record make the computation, and its dependence on the evidence, open to inspection; they do not certify that missing content is correct.
+
+The components above are standard, and their combination is what this paper adds. In the work reviewed above, the derivative of a regularised solution serves risk estimation and parameter selection, and an optimality gap serves the solver as a stopping test. None of the reconstruction methods reviewed here releases, with each output, both a certificate of optimality and a per-pixel derivative whose accuracy has been measured against re-solved problems. This paper builds that combination and measures, under one harness, what it costs in accuracy and in which loss regimes the cost is small.
+
+%%======================================================================
+\section{Problem Formulation}
+\label{sec:problem}
+
+\subsection{Observation model and scope}
+\label{sec:problem:scope}
+
+A grey-level patch $X \in [0,255]^{H \times W}$ with $N = HW$ pixels is observed on a set $\Omega$ of positions, recorded as a binary mask $\mathbf{M}$ with $\mathbf{M}_{rc} = 1$ on $\Omega$. The observed values $Y_{\Omega} = X_{\Omega}$ are known exactly; the remaining pixels, the hole $\Omega^{c}$, are unknown. Observation is noiseless on $\Omega$ by assumption, because an observed pixel is evidence and is reproduced exactly, without denoising. What happens when $\Omega$ itself is wrong is measured in Section~\ref{sec:results:maskerr}. Fig.~\ref{fig:overview} summarises the method on one patch.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/method_overview.pdf}
+\caption{CSFR on one patch, from the observed pixels $Y_{\Omega}$ (grey: the hole) to the record. Problem: Eq.~\eqref{eq:objective}, the three terms of Eq.~\eqref{eq:J} subject to the hard constraints C1 and C3 (Table~\ref{tab:constraints}). Solver: Algorithm~\ref{alg:csfr}, which stops when the Frank--Wolfe gap of Eq.~\eqref{eq:gap} is below the tolerance and writes a certificate. Reconstruction: the unique minimiser of Proposition~\ref{prop:unique}. Record: Eq.~\eqref{eq:record}, here the row of the marked imputed pixel over the observed pixels on a symmetric logarithmic scale (red: positive, blue: negative), whose accuracy is measured by perturbing an observed pixel and re-solving (Section~\ref{sec:results:fidelity}). The patch and the pixel are those of Fig.~\ref{fig:record}(e). Rendered by \texttt{scripts/\allowbreak render\allowbreak\_figures\allowbreak\_v2.py}, which re-solves the patch and checks it against the released output.}
+\label{fig:overview}
+\end{figure*}
+
+\textbf{Domain of reconstruction.} CSFR operates on decoded pixel arrays and does not recover the encoded bitstream. Locating, ordering and decoding fragments is the work of the carver and decoder that precede it, and re-encoding a repaired file is outside the method. The experiments use two kinds of input: synthetic masks applied to decoded images (Section~\ref{sec:experiments}), and JPEG files whose bytes were corrupted and then decoded by a standard decoder, with three ways of obtaining the mask (Section~\ref{sec:results:jpeg}). Every statement about the record refers to the pixel-domain map from $(Y_{\Omega}, \mathbf{M})$ to the output.
+
+\subsection{Objective and constraints}
+\label{sec:problem:objective}
+
+Let $A = D_{H} X D_{W}^{\top}$ be the orthonormal two-dimensional DCT-II coefficients of $X$, where $D_{n}$ is the $n \times n$ DCT-II matrix, and let
+\begin{equation}
+\phi_{\varepsilon}(z) = \sqrt{z^{2} + \varepsilon^{2}} - \varepsilon
+\end{equation}
+be the pseudo-Huber penalty~\cite{charbonnier1997deterministic}, which is smooth, strictly convex, quadratic for $|z| \ll \varepsilon$ and close to $|z| - \varepsilon$ for $|z| \gg \varepsilon$. Forward differences $(\nabla_{v} X)_{rc} = X_{r+1,c} - X_{rc}$ and $(\nabla_{h} X)_{rc} = X_{r,c+1} - X_{rc}$ are taken only between pixels inside the patch (Neumann boundary); there are $N_{v} = (H-1)W$ and $N_{h} = H(W-1)$ of them. The high-frequency index set is $\mathcal{H} = \{(k,l) : k/(H-1) + l/(W-1) \ge \csfrHFcut\}$. CSFR computes
+\begin{equation}
+\label{eq:objective}
+X^{\star} = \arg\min_{X}\; J(X) \quad \text{s.t.} \quad X_{\Omega} = Y_{\Omega}, \quad 0 \le X \le 255,
+\end{equation}
+\begin{equation}
+\label{eq:J}
+\begin{aligned}
+J(X) = {} & \frac{\lambda_{\ell_1}}{N} \sum_{(k,l) \neq (0,0)} \phi_{\varepsilon}(A_{kl})
+\;+\; \frac{\lambda_{\mathrm{FC}}}{N} \sum_{(k,l) \in \mathcal{H}} A_{kl}^{2} \\
+& +\; \frac{\lambda_{\mathrm{TV}}}{N_{v}} \sum_{r,c} \phi_{\varepsilon}\bigl((\nabla_{v} X)_{rc}\bigr) \\
+& +\; \frac{\lambda_{\mathrm{TV}}}{N_{h}} \sum_{r,c} \phi_{\varepsilon}\bigl((\nabla_{h} X)_{rc}\bigr),
+\end{aligned}
+\end{equation}
+with $\lambda_{\ell_1} = \csfrLamLone$, $\lambda_{\mathrm{TV}} = \csfrLamTV$, $\lambda_{\mathrm{FC}} = \csfrLamFC$ and $\varepsilon = \csfrEps$ grey level for every patch, corpus and corruption family. Equation~\eqref{eq:objective} is the problem the released code solves; there is no separate idealised programme and no penalised surrogate. Four choices in it are deliberate.
+\begin{enumerate}
+  \item Each term is a mean over its index set, not a sum, so a single set of weights applies to every patch size, including the full-resolution images of Section~\ref{sec:results:fullres}.
+  \item The DC coefficient is excluded from the sparsity term. It carries the mean intensity, which is not sparse, and penalising it would pull the mean of the hole toward zero.
+  \item There is no data-fidelity term. Fragment consistency is a constraint, not a penalty, so the observed pixels are never traded against smoothness.
+  \item The weights are those of the released configuration (\texttt{configs/\allowbreak csfr\allowbreak\_sweep\allowbreak\_2d.yaml}). They were fixed before the GovDocs1 and Kodak corpora of this paper were assembled, and no weight was changed for any experiment reported here.
+\end{enumerate}
+
+Table~\ref{tab:constraints} maps the four constraint families of the method onto Eq.~\eqref{eq:objective}. C1 and C3 are hard constraints that every iterate satisfies; C2 and C4 are penalty terms of Eq.~\eqref{eq:J}, so a reconstruction can have any amount of variation or high-frequency energy at a cost. For that reason constraint violations are never compared across methods, which would reward CSFR for the terms it optimises. The one violation figure reported is internal to the ablation: the fraction of imputed pixels that leave the range when C3 is removed (Section~\ref{sec:results:ablation}).
+
+\begin{table}[htbp]
+\centering
+\caption{The four constraint families as implemented in Eq.~\eqref{eq:objective}. Hard constraints hold exactly at every iteration; penalties are terms of Eq.~\eqref{eq:J}.}
+\label{tab:constraints}
+\begin{tabularx}{\linewidth}{@{}l >{\raggedright\arraybackslash}X l@{}}
+\toprule
+ & Family and implemented form & Type \\
+\midrule
+C1 & fragment consistency: $X_{\Omega} = Y_{\Omega}$ & hard \\
+C2 & spatial continuity: pseudo-Huber anisotropic TV, weight $\lambda_{\mathrm{TV}}$ & penalty \\
+C3 & intensity range: $0 \le X \le 255$, the global 8-bit range & hard \\
+C4 & frequency coherence: quadratic penalty on $\mathcal{H}$, weight $\lambda_{\mathrm{FC}}$ & penalty \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\label{sec:problem:c3}
+C3 is the global dynamic range of an 8-bit image. Bounds derived from the observed neighbourhood of each pixel would be a stronger constraint, but they are not implemented or evaluated in this paper, and C3 should not be read as a local plausibility check.
+
+\begin{proposition}[unique minimiser]
+\label{prop:unique}
+Let $\Omega \neq \emptyset$ and $\lambda_{\ell_1} > 0$ or $\lambda_{\mathrm{TV}} > 0$. For every patch $X$ and every set $F \subseteq \Omega^{c}$ of hole pixels the Hessian block $\nabla^{2}_{FF} J(X)$ is positive definite, and Eq.~\eqref{eq:objective} has exactly one minimiser.
+\end{proposition}
+\textit{Proof.} Since $\phi_{\varepsilon}'' > 0$, each term of $J$ has a positive semidefinite Hessian. The DCT is orthonormal, so the Hessian of the sparsity term vanishes only on directions whose DCT is zero outside the DC coefficient, which are the constant patches. The Hessian of the TV term vanishes only on directions with zero differences, which on the connected pixel grid are again the constants. A constant direction supported on $F$ is zero, because it vanishes on $\Omega \neq \emptyset$. Hence $\nabla^{2}_{FF} J \succ 0$ and $J$ is strictly convex on the feasible set, which is non-empty, convex and compact, so the minimiser exists and is unique.~$\square$
+
+The reconstruction is a function solely of $(Y_{\Omega}, \mathbf{M})$ and the fixed constants. The initialisation, the solver and the iteration count affect only how closely it is approximated, and Section~\ref{sec:framework:solver} bounds that approximation for every patch.
+
+\subsection{What the observed pixels can determine}
+\label{sec:problem:oracle}
+
+The formulation is motivated by sparse recovery: natural patches are approximately sparse in the DCT, and convex $\ell_{1}$ minimisation subject to the observations recovers a sparse signal from few incoherent samples~\cite{candes2006robust,donoho2006compressed}. The pixel and DCT bases are highly incoherent (scaled mutual coherence $\sqrt{N}\mu = \oracleCoherenceScaled$ on a scale from $1$ to $\sqrt{N}$~\cite{candes2007sparsity}), but the recovery results built on incoherence assume that the observed positions are drawn uniformly at random. That describes scattered loss and not bursts, overwrites or truncation, and no recovery condition of this kind can be verified for an individual mask.
+
+A per-mask measurement takes the place of a recovery bound. For each patch, let $S$ be the positions of its $\kappa$ largest-magnitude DCT coefficients, with $\kappa$ equal to 5\% of the pixels, and let $\Phi_{S}$ be the corresponding basis images. The oracle reconstruction fits $\Phi_{S}$ to the observed pixels by least squares. The oracle knows the true support, which no method does. Its hole PSNR describes what a $\kappa$-sparse DCT model can recover from that mask when the support is known, and the condition number of the observed rows of $\Phi_{S}$ measures how well the observations determine the coefficients on that support. Both describe the difficulty of a mask; neither is a bound on any method. Section~\ref{sec:results:oracle} reports them per corruption family.
+
+%%======================================================================
+\section{Solver, Certificate and Sensitivity Record}
+\label{sec:framework}
+
+\subsection{Projected accelerated gradient with restart}
+\label{sec:framework:solver}
+
+The gradient of $J$ is Lipschitz-continuous with constant
+\begin{equation}
+\label{eq:lipschitz}
+L = \frac{\lambda_{\ell_1}}{N\varepsilon} + \lambda_{\mathrm{TV}} \Bigl( \frac{4}{N_{v}\varepsilon} + \frac{4}{N_{h}\varepsilon} \Bigr) + \frac{2\lambda_{\mathrm{FC}}}{N},
+\end{equation}
+because $\phi_{\varepsilon}'' \le 1/\varepsilon$, the DCT is orthonormal and each one-dimensional difference operator has squared norm at most four. The feasible set $\mathcal{C} = \{X : X_{\Omega} = Y_{\Omega},\ 0 \le X \le 255\}$ fixes the observed coordinates and boxes the others. Because $Y_{\Omega}$ lies in the box, its Euclidean projection is exact and acts coordinate by coordinate: clip to $[0,255]$, then reset the observed pixels to $Y_{\Omega}$.
+
+CSFR minimises Eq.~\eqref{eq:objective} by projected FISTA~\cite{beck2009fast} with step $1/L$ and the gradient-based adaptive restart of O'Donoghue and Cand\`{e}s~\cite{odonoghue2015adaptive} (Algorithm~\ref{alg:csfr}), in double precision, starting from the zero-filled composite. The projection is applied at every iteration, so every iterate satisfies C1 and C3 exactly. There is no terminal correction step, and the released output is an iterate of the method itself, not post-processed. The gradient and the Hessian--vector products are evaluated in closed form. For images with a side above 128 pixels, the DCT is computed with one FFT per axis~\cite{makhoul1980fast}.
+
+\textbf{Stopping rule and certificate.} Every \csfrCheckEvery\ iterations the solver evaluates the Frank--Wolfe gap~\cite{frank1956algorithm}
+\begin{equation}
+\label{eq:gap}
+G(X) = \max_{Z \in \mathcal{C}} \langle \nabla J(X),\, X - Z \rangle = \sum_{i \in \Omega^{c}} g_{i}\,(X_{i} - z_{i}),
+\end{equation}
+where $g = \nabla J(X)$, $z_{i} = 255$ where $g_{i} < 0$ and $z_{i} = 0$ elsewhere. Convexity gives $J(X) - J(X^{\star}) \le \langle \nabla J(X), X - X^{\star} \rangle \le G(X)$, so $G$ bounds the suboptimality of the current iterate in objective units without knowledge of $X^{\star}$. A patch stops when $G \le \csfrTol$ and is then frozen. A patch that reaches \csfrMaxIter\ iterations is reported as not converged; it is never silently accepted. Each patch's certificate is written beside its output and copied into every record manifest. It contains the iterations, the converged flag, $G$, $G/J$, the final projected-step size and the objective, together with $L$, the step and the full configuration.
+
+The tolerance was calibrated, not chosen. On \calibNcells\ cells of the DFRWS corpus (\calibCells; \calibNpatches\ patches each), every patch was first solved to a reference gap of $\recRefTol$, close to the double-precision floor, and then at each tolerance from $\calibGridLoose$ to $\calibGridTight$. The criterion compares each solve with the minimiser, not with the ground truth, so it fixes numerical accuracy and cannot tune reconstruction quality. The default is the loosest tolerance whose 99th-percentile per-patch maximum pixel error against the reference is below $0.01$ grey levels in every cell. That tolerance is $\csfrTol$: in the worst cell the 99th-percentile error is $\calibPctlErrMax$ grey levels and the mean hole PSNR is within $\calibPsnrDiffMax$\,dB of the reference. The next looser value, $\calibNextTol$, fails on \calibNextFailCells. No calibration solve reached the iteration cap, and at the default tolerance the median iteration count ranged from \calibItersMin\ to \calibItersMax\ across the cells.
+
+Two independent checks agree with the reference solves. L-BFGS-B (SciPy) on the same objective and box reached them within $\calibLbfgsbMaxDiff$ grey levels on the first \calibLbfgsbN\ patches of each cell. Zero-filled and Navier--Stokes initialisations, each solved to $\calibInitTol$, agree within $\calibInitMaxDiff$ grey levels, as Proposition~\ref{prop:unique} requires.
+
+Two simpler stopping rules were rejected on measurement. A relative gap $G/J$ cannot be met on flat patches, where the double-precision floor of $G$ is a large fraction of a small $J$. A projected-step rule, which stops when no pixel moves by more than a threshold, stops far from the optimum in large holes: there the gradient is close to zero until information has propagated in from the boundary. On CF3~L5, a threshold of $\calibRejStepThresh$ grey levels stopped at a mean hole PSNR of \calibRejStepPsnr\,dB, against \calibRejRefPsnr\,dB at the minimiser.
+
+\textbf{Fixed-budget comparison arm.} The configuration of the previously released implementation (\texttt{src/\allowbreak csfr\allowbreak\_reconstruct\allowbreak\_2d.py}) is evaluated only as a comparison arm (Section~\ref{sec:results:solver}). It runs Adam with learning rate $2.0$~\cite{kingma2015adam} on a penalised form of the objective with a quadratic data term, for a budget of $600$ iterations, with C3 applied by clipping after each step and C1 once at the end. It carries no certificate. Runtime and memory of both solvers are reported in Section~\ref{sec:results:cost}.
+
+\begin{algorithm}[htbp]
+\caption{CSFR solver, as implemented in \texttt{src/\allowbreak csfr\allowbreak\_solver.py} (function \texttt{solve}). The patches of a batch are solved independently, and a converged patch is frozen.}
+\label{alg:csfr}
+\begin{algorithmic}[1]
+\Require observed values $Y$; mask $\mathbf{M}$ ($\mathbf{M}=1$ on $\Omega$); $\lambda_{\ell_1}, \lambda_{\mathrm{TV}}, \lambda_{\mathrm{FC}}, \varepsilon$; tolerance $\tau$; cap $K$; check interval $c$
+\Ensure $\hat{X} \in \mathcal{C}$ and its certificate
+\State $L \gets$ Eq.~\eqref{eq:lipschitz}
+\State $P(X) \gets \mathbf{M}\odot Y + (1-\mathbf{M})\odot\mathrm{clip}(X, 0, 255)$ \Comment{projection onto $\mathcal{C}$}
+\State $X_{0} \gets P(\mathbf{M}\odot Y)$; \; $Z \gets X_{0}$; \; $t \gets 1$
+\For{$k = 1, \ldots, K$}
+  \State $X_{k} \gets P\bigl(Z - \nabla J(Z)/L\bigr)$
+  \If{$\langle Z - X_{k},\, X_{k} - X_{k-1} \rangle > 0$}
+    \State $t \gets 1$ \Comment{adaptive restart}
+  \EndIf
+  \State $t' \gets \bigl(1 + \sqrt{1 + 4t^{2}}\bigr)/2$
+  \State $Z \gets X_{k} + \tfrac{t-1}{t'}\,(X_{k} - X_{k-1})$; \; $t \gets t'$
+  \If{$k \bmod c = 0$ \textbf{or} $k = K$}
+    \If{$G(X_{k}) \le \tau$} \Comment{Eq.~\eqref{eq:gap}}
+      \State \Return $X_{k}$ with a certificate marked converged
+    \EndIf
+  \EndIf
+\EndFor
+\State \Return $X_{K}$ with a certificate marked not converged
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Sensitivity record}
+\label{sec:framework:audit}
+
+At the minimiser, let $F = \{ i \in \Omega^{c} : \recBoundMargin < X^{\star}_{i} < 255 - \recBoundMargin \}$ be the free set of hole pixels not at a bound, and $B = \Omega^{c} \setminus F$. Stationarity $\nabla_{F} J(X^{\star}) = 0$ holds on $F$, and $Y_{\Omega}$ enters the problem only through $X_{\Omega} = Y_{\Omega}$. Where strict complementarity holds at the pixels of $B$, so that small perturbations do not change which pixels are at a bound, the implicit function theorem~\cite{dontchev2014implicit} gives the Jacobian of the solution map:
+\begin{equation}
+\label{eq:record}
+\frac{\partial X^{\star}_{F}}{\partial Y_{\Omega}} = -\,H_{FF}^{-1} H_{F\Omega}, \qquad H = \nabla^{2} J(X^{\star}).
+\end{equation}
+$H_{FF}$ is invertible by Proposition~\ref{prop:unique}. The derivative of a pixel in $B$ is zero, and an observed pixel has the identity row because C1 fixes it.
+
+The record of an imputed pixel $i$ is row $i$ of Eq.~\eqref{eq:record}. It is computed by solving $H_{FF}\, w = e_{i}$ with conjugate gradients~\cite{hestenes1952methods} and the closed-form Hessian--vector products, and then forming $-H_{\Omega F}\, w$. Columns, the response of every free pixel to one observed pixel, are computed in the same way; they are the transposed view of the same matrix, which a test checks. All record computations use double precision, a relative CG residual of $\recCGrtol$ with a cap of \recCGmax\ iterations, and no damping. Weights smaller than $\recSupport$ times the largest weight are not counted in the reported support. Units are grey levels of the reconstructed pixel per grey level of the observed pixel.
+
+\begin{proposition}[affine record]
+\label{prop:affine}
+If no hole pixel is at a bound ($B = \emptyset$), every row of Eq.~\eqref{eq:record} sums to one.
+\end{proposition}
+\textit{Proof.} The sparsity term excludes the DC coefficient, $\mathcal{H}$ does not contain it, and TV acts on differences, so $J(X + c\mathbf{1}) = J(X)$ for every constant $c$ and $H\mathbf{1} = 0$. With $F = \Omega^{c}$, the rows of $H$ indexed by $F$ give $H_{FF}\mathbf{1}_{F} + H_{F\Omega}\mathbf{1}_{\Omega} = 0$, hence $-H_{FF}^{-1} H_{F\Omega}\mathbf{1}_{\Omega} = \mathbf{1}_{F}$.~$\square$
+
+The record is an affine combination of the observed pixels: shifting every observed value by $c$ shifts every free pixel by $c$. The barycentric weights of linear interpolation also sum to one, but the CSFR weights are dense and can be negative, so they must not be read as contribution shares. The proposition also gives every record row a free accuracy check. Its affine defect, $1 - \sum_{k} w_{k}$, is zero for the exact Jacobian, and every manifest reports it beside the CG residual. For the same reason the linear system is not damped. A damped system $(H_{FF} + \gamma I)\,w = e_{i}$ is a common safeguard for CG, but it is unnecessary here because $H_{FF}$ is positive definite, and for any $\gamma > 0$ it violates Proposition~\ref{prop:affine}.
+
+\textbf{What the record is and is not.} The record is the derivative of the map from observations to reconstruction, evaluated at the released output. It states how the reconstructed value would change, to first order, if an observed pixel had a different value. It is not a decomposition of the pixel value, it does not say which observations caused the content, and it says nothing about whether the reconstructed value is close to the truth. A first-order statement can also fail for perturbations of practical size, which is why the record is validated.
+
+\textbf{Validation by perturb-and-re-solve.} For a queried observed pixel $k$ and a perturbation $\delta$, the predicted column $c_{\mathrm{pred}} = \partial X^{\star}_{F} / \partial Y_{k}$ is compared with the measured response $c_{\mathrm{act}}(\delta) = \bigl(X^{\star}(Y + \delta e_{k}) - X^{\star}(Y)\bigr)_{F} / \delta$, obtained by solving the perturbed problem again. The sign of $\delta$ is reversed where $Y_{k} + \delta$ would leave the range. The relative error is $e(\delta) = \|c_{\mathrm{act}} - c_{\mathrm{pred}}\|_{2} / \|c_{\mathrm{act}}\|_{2}$ over $F$, and it is measured twice:
+\begin{itemize}
+  \item against re-solves at a gap of $\recRefTol$, which asks whether the record is the derivative of the solution map;
+  \item against re-solves at the operational tolerance $\csfrTol$, which asks what an examiner who re-runs the tool would observe.
+\end{itemize}
+The \emph{Sensitivity Record Fidelity} (SRF) of a set of queries is the fraction with $e(1) \le 0.10$. It is reported for both references, together with the sign agreement on the \recTopK\ largest predicted entries. Column queries are observed pixels at Chebyshev distance 1, 3 and at least 8 from the hole. Row queries, which the manifests display, are imputed pixels at distance 1, 3 and at the deepest point of the hole (Section~\ref{sec:results:fidelity}). Each manifest records the observation hashes, the objective and solver configuration, the certificate and the record parameters. For each query it records the largest weights, the support, the CG iterations and residual, the affine defect and the time taken. \texttt{src/\allowbreak sensitivity.py} implements the record.
+
+\textbf{Comparison records.} A record is not unique to CSFR, because classical interpolators are deterministic and some have exact records. Linear interpolation on the Delaunay triangulation of the observed pixels has an exact, sparse Jacobian: each imputed pixel is a barycentric combination of at most three observed pixels. Telea and Navier--Stokes inpainting are deterministic but have no closed-form Jacobian, so their sensitivity can be obtained only by finite differences, at the cost of one re-run per observed pixel. Section~\ref{sec:results:records} compares these records with that of CSFR in exactness, support, reach and dependence on the perturbation, and Table~\ref{tab:fidelity} gives the time of a CSFR record row. What the convex formulation adds is a record for a global, non-local reconstruction, together with a certificate that the released output is the minimiser at which the record is evaluated.
+
+\subsection{Warnings}
+\label{sec:framework:warnings}
+
+The implementation issues two warnings and states one limitation.
+\begin{enumerate}
+  \item A patch whose solve reaches the iteration cap is released with a not-converged flag, and its certificate says so.
+  \item The Bounded-Unknown diagnostic is the isolated-missing fraction of the mask, the share of hole pixels with no observed four-neighbour. It is computed from the mask alone (\texttt{scripts/\allowbreak run\allowbreak\_downstream.py}), and a patch where it exceeds one half is labelled Bounded-Unknown. The label describes the corruption and does not withhold the numerical output. Whether the statistic predicts reconstruction failure well enough to act on was tested against a rule fixed before the data were seen; it does not meet the rule (Section~\ref{sec:results:bu}).
+  \item The method does not certify that reconstructed content is correct. The certificate concerns the optimisation and the record concerns the solution map, so both should be treated as aids to examination, not as proof of recoverability.
+\end{enumerate}
+No stage uses a learned prior trained on data from outside the patch under examination.
+
+%%======================================================================
+\section{Experimental Design}
+\label{sec:experiments}
+
+\subsection{Corpora}
+\label{sec:experiments:corpora}
+
+Three corpora of grey-level $64 \times 64$ patches carry the quantitative comparison. Further sets carry the forensic, full-resolution and downstream experiments.
+\begin{enumerate}
+  \item \textbf{GovDocs1 (primary).} \corpusGovN\ patches from \corpusGovImages\ JPEG images of the GovDocs1 public corpus~\cite{garfinkel2009bringing}; no image contributes more than \corpusGovMaxShare\% of the patches.
+  \item \textbf{DFRWS 2006 (secondary, forensic).} \corpusDfrwsN\ patches carved from the DFRWS 2006 challenge disk image. They come from \corpusDfrwsImages\ source images, the two largest of which contribute \corpusDfrwsTopTwoShare\% of the patches, so the corpus is analysed with cluster-aware intervals and not as independent units.
+  \item \textbf{Kodak (tertiary, photographic).} \corpusKodakN\ patches from the \corpusKodakImages\ images of the Kodak set; no image contributes more than \corpusKodakMaxShare\%.
+  \item \textbf{Full-resolution colour images.} Kodak images, colour JPEGs carved from the Nick Mikus file-system test images~\cite{mikus2005evaluation}, and GovDocs1 pages (Section~\ref{sec:results:fullres}).
+  \item \textbf{Byte-corrupted JPEGs.} Baseline-sequential GovDocs1 JPEGs and the Mikus JPEG byte ranges, kept as original bytes and corrupted at the byte level (Section~\ref{sec:results:jpeg}).
+  \item \textbf{Downstream sets.} SVHN digits for classification, and text-line crops of GovDocs1 pages for optical character recognition (Section~\ref{sec:results:downstream}).
+\end{enumerate}
+
+\paragraph{Patch extraction.} All patch corpora are built by \texttt{scripts/\allowbreak extract\allowbreak\_patches.py} under one seeded protocol. JPEG byte ranges are carved from the source by signature and decoded, and an image is kept if its shorter side is at least 96 pixels. Each kept image is divided into a non-overlapping grid with stride equal to the patch size, so no two patches share a pixel. Patches whose intensity standard deviation is below 10 grey levels are discarded, because PSNR is degenerate on flat content. The retained patches are sampled without replacement under a fixed seed, with a cap on the number of patches per image. The released manifest records every patch's source image, its coordinates, and the SHA-256 of the carved byte range.
+
+\paragraph{Clustering.} Patches from one image share content, capture conditions and quantisation. All analyses report intervals that resample both source images and patches (Section~\ref{sec:experiments:stats}). The primary corpus was assembled with many images and few patches per image so that the two kinds of interval agree, and DFRWS 2006 is kept as constituted because it is the forensic corpus of record.
+
+\subsection{Corruption families and severity}
+\label{sec:experiments:families}
+
+The four corruption families of Table~\ref{tab:severity} move damage modes documented in the file-carving literature~\cite{garfinkel2007carving,pal2009evolution} into the pixel domain: scattered loss (CF1), burst damage (CF2), overwrite of the top of the patch (CF3) and truncation of its bottom (CF4). CF3 and CF4 are contiguous losses, and CF2 lies between the two kinds. Every cell, a family at a severity level, runs with \sweepSeeds\ mask seeds, and every method sees the same masks. CF3 and CF4 erase a fixed band of rows and draw nothing at random, so their \sweepSeeds\ seeds share one mask. In these two families the seed changes only the fit of the dictionary-learning baseline.
+
+\begin{table}[htbp]
+\centering
+\caption{Corruption families and severity levels, as generated by \texttt{src/\allowbreak masks.py} for an $H \times W$ patch.}
+\label{tab:severity}
+\begin{tabularx}{\linewidth}{@{}l l >{\raggedright\arraybackslash}X@{}}
+\toprule
+ & Family & Generation rule \\
+\midrule
+% BEGIN AUTO SEVERITY
+CF1 & uniform random pixel loss & exactly $\mathrm{round}(fHW)$ pixels erased, drawn without replacement \\
+CF2 & axis-aligned bursts & height and width uniform on $\{4,\ldots,31\}$ and $\{4,\ldots,31\}$, top-left corner uniform, blocks added until the erased fraction reaches $f$ (the last block may overshoot) \\
+CF3 & half-image overwrite & the top $\mathrm{round}(fH)$ rows erased \\
+CF4 & truncation & the bottom $\mathrm{round}(fH)$ rows erased \\
+\midrule
+\multicolumn{3}{@{}l}{Erased fraction $f$: L1~0.05, L2~0.15, L3~0.30, L4~0.50, L5~0.70} \\
+% END AUTO SEVERITY
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Methods}
+\label{sec:experiments:methods}
+
+CSFR is compared with \methodsTotal\ methods under one harness, with the same patches, masks, seeds and metrics. Every output is retained, so every comparison is paired. The harness composites the observed pixels back into every output, so every method reproduces them exactly and the comparisons concern only what each method imputes.
+\begin{enumerate}
+  \item \textbf{Zero-fill} sets the hole to zero. It is reported as the floor and is not counted as a baseline.
+  \item \textbf{Linear interpolation} on the Delaunay triangulation of the observed pixels. Pixels outside the convex hull of the observed pixels are set to zero, as in the released baseline; when the observed pixels span no triangle (fewer than three, or all on one line), every hole pixel is outside the hull. Under CF3 and CF4 the whole hole lies outside the hull, so the method reproduces the floor there and has no record.
+  \item \textbf{Telea}~\cite{telea2004image} and \textbf{Navier--Stokes}~\cite{bertalmio2000image} inpainting, via OpenCV with radius $3$.
+  \item \textbf{Dictionary learning}~\cite{mairal2009online,aharon2006ksvd}: a dictionary of $64$ atoms of $8 \times 8$ pixels is learned from the fully observed tiles of each image, and each incomplete tile is coded on its observed pixels with $8$ non-zero coefficients. The dictionary is fitted by the online algorithm of scikit-learn with the settings of the released baseline: $30$ passes in batches of $32$ tiles, with the coordinate-descent sparse coding of each step capped at $200$ iterations. The cap is often reached. On the first \dictlearnCapPatches\ patches of each of the \dictlearnCapCells\ cells of CF2 to CF4 at mask seed~0 of the primary corpus, a cap \dictlearnCapFactor\ times larger changed the mean hole PSNR of a cell by at most \dictlearnCapMaxCellShift\,dB. It changed that of a single patch by at most \dictlearnCapMaxPatchShift\,dB. With fewer intact tiles than atoms, the method fills the hole with the observed mean. Under scattered loss few tiles are intact: on the primary corpus the fallback took place in \fallbackDictCFoneMin\% to \fallbackDictCFoneMax\% of the CF1 patch-runs, so the method's CF1 results are those of the mean fill.
+  \item \textbf{Biharmonic} inpainting~\cite{damelin2018surface}, as implemented in scikit-image.
+  \item \textbf{Iterated block-DCT thresholding} after Guleryuz~\cite{guleryuz2006nonlinear}: $8 \times 8$ DCT blocks on $16$ grid shifts, with the hard threshold decreasing geometrically from $128$ to $2$ over $100$ iterations and the hole initialised at the observed mean.
+  \item \textbf{Frequency-selective reconstruction}~\cite{seiler2015resampling} in its fast mode and \textbf{shift-map} inpainting~\cite{pritch2009shift}, via OpenCV-contrib.
+  \item \textbf{Exemplar-based inpainting} after Criminisi et al.~\cite{criminisi2004region}, with $9 \times 9$ patches, reduced to $7$, $5$ and $3$ when no fully observed exemplar exists. If none exists at size $3$, as under severe scattered loss, the remaining hole is filled with the observed mean and the patch is counted as a fallback; on the primary corpus that happened in \fallbackExemplarCFoneLfive\% of the CF1 L5 patch-runs. The quality tables mark every cell where a method fell back in most of its patch-runs.
+  \item \textbf{TV-only}: the objective of Eq.~\eqref{eq:J} with $\lambda_{\ell_1} = \lambda_{\mathrm{FC}} = 0$, solved under the same stopping rule. It is both a baseline and an ablation arm.
+  \item \textbf{LaMa}~\cite{suvorov2022resolution}, the external-prior method. It uses the released big-lama checkpoint through the simple-lama-inpainting package, with no fine-tuning, and runs at the native resolution of the input. The grey patch is replicated to three channels, and the output is composited onto the observed pixels. A single forward pass makes it deterministic. LaMa was trained on images much larger than $64 \times 64$, so the patch corpora lie outside its training distribution; the full-resolution experiment runs it in distribution (Section~\ref{sec:results:fullres}).
+\end{enumerate}
+The constraint ablation removes one part of CSFR at a time. Besides TV-only, it runs DCT-only ($\lambda_{\mathrm{TV}} = 0$), no high-frequency penalty ($\lambda_{\mathrm{FC}} = 0$) and no range constraint (C3 removed), at mask seed \sweepAblationSeeds\ of the primary corpus, for \methodsAblation\ arms in all. The fixed-budget Adam arm of Section~\ref{sec:framework:solver} runs on DFRWS 2006 only (Section~\ref{sec:results:solver}).
+
+\subsection{Metrics}
+\label{sec:experiments:metrics}
+
+Quality is scored over the hole only. Every method reproduces the observed pixels, so scoring them would add the same near-zero error to every method.
+\begin{itemize}
+  \item \textbf{Hole PSNR}: the mean squared error over $\Omega^{c}$ with peak 255, capped at 100\,dB. A patch reconstructed exactly, or to within the cap, enters a mean at 100\,dB. In a cell of $n$ patches with mean $\bar{p}$, it raises the mean by $(100 - \bar{p})/n$\,dB more than a patch at the mean would, which is a quarter of a decibel for $n = 300$ and $\bar{p} = 25$\,dB. Methods differ in how often they reach the cap. Every quality table records the number of patch-runs at the cap, and every hole-PSNR comparison is repeated without them (Section~\ref{sec:experiments:stats}).
+  \item \textbf{Hole SSIM}~\cite{wang2004image}: the mean of the SSIM map over $\Omega^{c}$, with window 7 and data range 255.
+  \item \textbf{GMSD}~\cite{xue2014gradient}: the standard deviation over $\Omega^{c}$ of the gradient-magnitude similarity map (Prewitt gradients, $c = 170$). It measures edge fidelity on the structured masks; lower is better.
+\end{itemize}
+Whole-patch PSNR is kept in the released files but not tabulated. The Hallucination Risk Proxy (HRP) is the mean absolute deviation of the imputed pixels from the mean of the observed region, in units of its standard deviation (floored at one grey level). The supplement reports it as a descriptive statistic only: it flags imputations outside the intensity distribution of the fragment, but cannot detect wrong values inside it. Constraint-violation rates are not compared across methods, for the reason given in Section~\ref{sec:problem:objective}. The record is scored by SRF (Section~\ref{sec:framework:audit}), and the downstream tasks by their own measures (Section~\ref{sec:results:downstream}).
+
+\subsection{Statistics}
+\label{sec:experiments:stats}
+
+The analysis plan is written to the results directory before any statistic is computed (\texttt{scripts/\allowbreak run\allowbreak\_stats\allowbreak\_v2.py}). The unit is the patch. Each per-patch metric is averaged over the mask seeds before pairing, and differences are signed so that a positive value favours CSFR for every metric, GMSD included. For CSFR against each method, in each cell and for each metric, the analysis computes, and the released result files give:
+\begin{itemize}
+  \item the mean difference;
+  \item a two-sided Wilcoxon signed-rank test~\cite{wilcoxon1945individual}, with Holm adjustment~\cite{holm1979simple} across all comparisons of that metric;
+  \item Cohen's $d_{z}$~\cite{cohen1988statistical} and Cliff's $\delta$~\cite{cliff1993dominance};
+  \item 95\% percentile bootstrap intervals with \statsBoot\ resamples, resampling patches and, separately, source images, which respects the clustering.
+\end{itemize}
+Per source image, it computes the mean difference, the fraction of images in which CSFR leads, and an image-level interval and signed-rank test. The tables report the mean difference with its interval over source images and the fraction of images in which CSFR leads; the supplement gives the image-level interval and test against the strongest competitor of every cell. The strongest competitor in a cell is the method with the best mean on the metric in question. It is identified after the fact, so the comparison with it is labelled as such and is not a pre-specified test.
+
+\paragraph{Cap sensitivity.} Every hole-PSNR comparison, and the choice of the strongest competitor, is repeated on the cap-free subset of each cell: the patches on which no method, the floor included, reaches the 100\,dB cap at any seed. The primary analysis is unchanged. This sensitivity analysis was added after the first seed of the secondary corpus showed that methods differ in how often they reach the cap, and before the primary corpus was run.
+
+\subsection{Reproducibility}
+\label{sec:protocol}
+
+CSFR, the classical methods and the analyses ran on one Windows~11 workstation with \envCores\ physical cores and no GPU, under Python~\envPython, PyTorch~\envTorch\ and OpenCV~\envOpencv. LaMa and the OCR engine ran in separate environments on the same machine. Each patch sweep records its interpreter, platform and package versions in its results directory, together with the SHA-256 of the patch array it consumed, and those files are the authoritative record. The benchmark and the downstream runs record their environment in the same way. The other experiments ran in the same environment and keep no separate record. Two artefacts come from another environment, the first version of this study on an NVIDIA T4 under Linux: the outputs of the fixed-budget Adam arm, used only in the solver comparison, and the weights of the CNN classifier, used frozen in the digit-classification task.
+
+\paragraph{Determinism.} CSFR has no stochastic element, and the patches of a batch are solved independently. The classical methods run in single-thread worker processes, so their outputs do not depend on how the work is parallelised. Testing found one exception to determinism: the OpenCV-contrib shift-map implementation is not a function of its input. Its output depends on what the process computed before, and it differs between fresh processes. It runs in a fresh interpreter for every call, so no shift-map output depends on the order of the work. Across \shiftmapRealisations\ realisations of every cell at mask seed~0 of the primary and the forensic corpus, up to \shiftmapDifferMax\% of the patches of a cell differed between realisations, and a cell mean moved by at most \shiftmapCellRangeMax\,dB; the shift-map results carry that additional uncertainty. The seed governs only mask generation and the fit of the dictionary-learning baseline. Bit-for-bit agreement across hardware and library versions is not claimed, because floating-point reduction order differs between builds. What carries across machines is the certificate: a re-run anywhere reaches the same unique minimiser to the accuracy measured in Section~\ref{sec:framework:solver}.
+
+%%======================================================================
+\section{Results}
+\label{sec:results}
+
+The results follow the order of the contributions: quality on the primary corpus, the solver and the ablation, the sensitivity record, what the observed pixels can determine, the secondary corpora, the forensic-realism experiments, cost, the downstream tasks and the Bounded-Unknown diagnostic. Differences are signed so that a positive value favours CSFR. Unless a caption says otherwise, intervals are 95\% bootstrap intervals that resample source images (Section~\ref{sec:experiments:stats}).
+
+\subsection{Reconstruction quality on the primary corpus}
+\label{sec:results:quality}
+
+Tables~\ref{tab:quality} and~\ref{tab:gmsd} give hole PSNR and GMSD on GovDocs1 at three of the five severity levels. The supplement gives all five levels, and hole SSIM. Table~\ref{tab:paired-v2} compares CSFR at every level with the strongest classical method of the cell and with LaMa, and Fig.~\ref{fig:accuracy} shows these comparisons on all three corpora. Every CSFR solve met the certificate: all \convNSolves\ patch-solves of the three sweeps stopped with a gap of at most the default tolerance, after a median of \convItersMin\ to \convItersMax\ iterations, depending on the cell, and the supplement gives the iterations and the gap of every cell. The ablation arms run under the same stopping rule. Of their \convArmNSolves\ patch-solves, \convArmNCapped\ reached the cap of \csfrMaxIter\ iterations, all of them in the TV-only arm on the primary corpus, with a gap of at most $\convArmCappedGapMax$, \convArmCappedGapRatio\ times the tolerance. They are kept and flagged as not converged, as the solver flags every capped patch (Section~\ref{sec:framework:solver}).
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/accuracy_by_level.pdf}
+\caption{CSFR's mean hole PSNR minus that of another method, per corpus, family and level, with 95\% intervals over source images. Filled circles: the strongest classical method of the cell, the method Tables~\ref{tab:paired-v2} and~\ref{tab:external-v2} name; it can differ from one level to the next, so no line joins the levels. Open circles: the same method on the patches that no method reconstructs to the cap. Squares: LaMa. Above zero, CSFR is ahead. The panels of a row share a scale; the erased fraction of each level is given in Table~\ref{tab:severity}. Rendered by \texttt{scripts/\allowbreak render\allowbreak\_figures\allowbreak\_v2.py} from the paired tests, with the numbers shown written to \texttt{results/\allowbreak figures\allowbreak\_v2/}.}
+\label{fig:accuracy}
+\end{figure*}
+
+\textbf{Scattered loss.} Under CF1, CSFR ranks between \qGovCFoneRankMin\ and \qGovCFoneRankMax\ among itself and the classical methods (\qGovNMethods\ in all). The strongest method at every level is \qGovCFoneStrongest, ahead by \qGovCFoneBehindMin\ to \qGovCFoneBehindMax\,dB, with an interval that excludes zero at \qGovCFoneNBehindSig\ of the five levels; CSFR has the higher mean in at most \qGovCFoneLedMax\% of the source images. Block thresholding stays ahead at every level on the patches that no method reconstructs to the cap ($\Delta_{\mathrm{cf}}$), so this deficit is not an effect of the cap. CSFR is ahead of LaMa at every CF1 level, by up to \qGovCFoneLamaAheadMax\,dB.
+
+\textbf{Burst loss.} Under CF2, CSFR ranks between \qGovCFtwoRankMin\ and \qGovCFtwoRankMax\ and is first at \qGovCFtwoNFirst\ of the five levels, by \qGovCFtwoAheadMax\,dB. The strongest other method of a level is \qGovCFtwoStrongest; where it is ahead, its lead is \qGovCFtwoBehindMin\ to \qGovCFtwoBehindMax\,dB. On the patches that no method reconstructs to the cap, CSFR is ahead of the same method at \qGovCFtwoCapfreeNAhead\ of the five levels. LaMa is ahead of CSFR at every CF2 level, by up to \qGovCFtwoLamaBehindMax\,dB.
+
+\textbf{Contiguous loss.} Under CF3, CSFR ranks between \qGovCFthreeRankMin\ and \qGovCFthreeRankMax, and under CF4 between \qGovCFfourRankMin\ and \qGovCFfourRankMax. The strongest method is ahead by \qGovCFthreeBehindMin\ to \qGovCFthreeBehindMax\,dB (CF3) and \qGovCFfourBehindMin\ to \qGovCFfourBehindMax\,dB (CF4), with intervals that exclude zero at \qGovCFthreeNBehindSig\ and \qGovCFfourNBehindSig\ of the five levels. Per source image the comparison goes the other way: CSFR has the higher mean in \qGovCFthreeLedMin\% to \qGovCFthreeLedMax\% of the source images under CF3 and \qGovCFfourLedMin\% to \qGovCFfourLedMax\% under CF4.
+
+The two readings differ because of the 100\,dB cap. In each CF3 and CF4 cell, the strongest method reconstructs between \mechContigCappedMin\ and \mechContigCappedMax\ of the \corpusGovN\ patches exactly at one mask seed or more. Those patches carry the whole deficit: they lower CSFR's mean difference by \mechContigCapPartMin\ to \mechContigCapPartMax\,dB, while on the other patches CSFR is ahead by \mechContigRestMin\ to \mechContigRestMax\,dB. Of the exact reconstructions, \mechContigFlatShare\% are holes whose true content is flat, such as blank page, which copying, block thresholding and diffusion reproduce exactly. CSFR's fill of a flat hole is darker than the true value, by a per-cell median of \mechContigBiasMin\ to \mechContigBiasMax\ grey levels, and stays within one grey level in \mechContigWithinShare\% of these holes. CSFR's TV-only arm, which differs from it only by the DCT and high-frequency terms, reproduces \mechContigTvExactShare\% of these flat holes exactly; the DCT term is computed over the whole patch, so content outside the hole enters CSFR's fill. On the patches the strongest method reconstructs exactly, CSFR scores a per-cell median of \mechContigCsfrPsnrMin\ to \mechContigCsfrPsnrMax\,dB. On the patches that no method reconstructs to the cap, which the analysis plan declares as a sensitivity analysis, CSFR is ahead of the strongest method at every CF3 and CF4 level and ranks first in \qGovCapfreeNFirst\ of the 20 cells, against \qGovNFirst\ in the primary analysis. Against LaMa, CSFR's interval lies above zero at \qGovCFthreeNLamaAheadSig\ CF3 and \qGovCFfourNLamaAheadSig\ CF4 levels and below zero at none.
+
+\textbf{Edge fidelity.} CSFR is not the best method on hole GMSD in any cell; its best rank is \qGovGmsdRankMin\ (Table~\ref{tab:gmsd}).
+
+The supplement gives this split for every cell of the three corpora; \texttt{scripts/\allowbreak cap\allowbreak\_mechanism.py} computes it from the per-patch scores and checks each cell's difference against the one in Table~\ref{tab:paired-v2}.
+
+\begin{table*}[!t]
+\centering
+\caption{Hole PSNR (dB) on GovDocs1, the mean over \corpusGovN\ patches and \sweepSeeds\ mask seeds. Bold: the best compared method in each column; zero-fill is the floor and is not compared. Linear interpolation equals the floor under CF3 and CF4, where the whole hole lies outside the convex hull of the observed pixels.}
+\label{tab:quality}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+% BEGIN AUTO QUALITY
+\begin{tabular}{@{}l*{12}{r}@{}}
+\toprule
+ & \multicolumn{3}{c}{CF1} & \multicolumn{3}{c}{CF2} & \multicolumn{3}{c}{CF3} & \multicolumn{3}{c}{CF4} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(l){11-13}
+Method & L1 & L3 & L5 & L1 & L3 & L5 & L1 & L3 & L5 & L1 & L3 & L5 \\
+\midrule
+CSFR & 27.62 & 26.24 & 24.06 & 24.82 & 21.23 & 18.55 & 26.10 & 18.77 & 15.87 & 25.30 & 18.38 & 15.80 \\
+TV-only & 28.77 & 26.49 & 23.36 & 26.97 & 21.63 & 18.35 & 29.46 & 20.04 & 16.20 & 28.22 & \textbf{19.43} & 16.28 \\
+Linear & 25.67 & 24.24 & 21.12 & 26.74 & 21.05 & 17.73 & 6.05 & 5.65 & 5.21 & 6.36 & 5.67 & 5.47 \\
+Telea & 24.77 & 23.15 & 21.92 & 24.32 & 20.10 & 17.25 & 27.92 & 19.66 & 15.98 & 26.85 & 18.97 & 16.06 \\
+Navier--Stokes & 26.37 & 25.23 & 22.77 & 25.69 & 20.42 & 17.29 & 28.82 & 19.56 & 15.95 & 27.78 & 19.41 & 16.33 \\
+Dict.\ learning & 16.09$^{\dagger}$ & 15.95$^{\dagger}$ & 15.95$^{\dagger}$ & 19.15 & 17.11 & 15.98$^{\dagger}$ & 22.57 & 15.87 & 15.00 & 22.01 & 15.78 & 14.89 \\
+Biharmonic & 29.44 & 27.52 & 24.30 & 26.30 & 20.89 & 17.12 & 29.36 & 18.85 & 14.76 & 28.15 & 18.29 & 14.86 \\
+Block-DCT thr. & \textbf{35.22} & \textbf{31.33} & \textbf{26.40} & \textbf{27.92} & 21.96 & 18.01 & \textbf{30.75} & 17.66 & 15.35 & \textbf{28.28} & 17.34 & 15.28 \\
+FSR & 26.68 & 25.78 & 23.72 & 26.21 & 21.66 & 17.71 & 24.03 & 19.97 & 16.13 & 23.74 & 19.05 & 16.12 \\
+Shift-map & 18.78 & 14.59 & 12.62 & 23.13 & 16.70 & 12.91 & 22.17 & 15.41 & 5.62 & 19.49 & 14.66 & 8.23 \\
+Exemplar & 18.74 & 21.17 & 15.79$^{\dagger}$ & 27.17 & 19.82 & 15.22 & 30.06 & \textbf{21.03} & \textbf{16.75} & 28.15 & 19.23 & \textbf{16.53} \\
+LaMa & 26.54 & 24.55 & 18.70 & 25.40 & \textbf{22.16} & \textbf{19.28} & 24.46 & 18.96 & 15.76 & 24.07 & 18.43 & 15.44 \\
+\midrule
+Zero-fill (floor) & 5.08 & 5.07 & 5.07 & 6.15 & 5.51 & 5.19 & 6.05 & 5.65 & 5.21 & 6.36 & 5.67 & 5.47 \\
+\midrule
+\multicolumn{13}{@{}l}{\footnotesize $^{\dagger}$ The method filled the hole with the observed mean in most patch-runs (Section~\ref{sec:experiments:methods}).} \\
+\multicolumn{13}{@{}l}{\footnotesize Patch-runs at the 100\,dB cap: at most 198 of 1800 per cell (Exemplar, CF3~L1).} \\
+\bottomrule
+\end{tabular}
+% END AUTO QUALITY
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\caption{Hole GMSD on GovDocs1 (lower is better), the mean over \corpusGovN\ patches and \sweepSeeds\ mask seeds. Bold: the best compared method in each column.}
+\label{tab:gmsd}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+% BEGIN AUTO GMSD
+\begin{tabular}{@{}l*{12}{r}@{}}
+\toprule
+ & \multicolumn{3}{c}{CF1} & \multicolumn{3}{c}{CF2} & \multicolumn{3}{c}{CF3} & \multicolumn{3}{c}{CF4} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(l){11-13}
+Method & L1 & L3 & L5 & L1 & L3 & L5 & L1 & L3 & L5 & L1 & L3 & L5 \\
+\midrule
+CSFR & 0.026 & 0.079 & 0.157 & 0.221 & 0.252 & 0.277 & 0.210 & 0.274 & 0.294 & 0.215 & 0.282 & 0.297 \\
+TV-only & 0.020 & 0.070 & 0.168 & 0.232 & 0.262 & 0.282 & 0.222 & 0.277 & 0.295 & 0.230 & 0.285 & 0.298 \\
+Linear & 0.033 & 0.089 & 0.166 & 0.200 & 0.232 & 0.261 & 0.356 & 0.309 & 0.307 & 0.355 & 0.311 & 0.309 \\
+Telea & 0.036 & 0.101 & 0.170 & 0.211 & 0.243 & 0.277 & 0.193 & 0.259 & 0.281 & 0.196 & 0.268 & 0.283 \\
+Navier--Stokes & 0.032 & 0.089 & 0.161 & 0.212 & 0.244 & 0.276 & 0.200 & 0.257 & 0.278 & 0.201 & 0.271 & 0.283 \\
+Dict.\ learning & 0.132$^{\dagger}$ & 0.205$^{\dagger}$ & 0.243$^{\dagger}$ & 0.271 & 0.300 & 0.310$^{\dagger}$ & 0.206 & 0.305 & 0.308 & 0.210 & 0.309 & 0.309 \\
+Biharmonic & 0.024 & 0.074 & 0.144 & 0.193 & 0.222 & 0.252 & 0.181 & 0.258 & 0.288 & 0.180 & 0.266 & 0.290 \\
+Block-DCT thr. & \textbf{0.015} & \textbf{0.054} & \textbf{0.119} & 0.212 & 0.256 & 0.286 & 0.175 & 0.284 & 0.297 & 0.181 & 0.290 & 0.300 \\
+FSR & 0.036 & 0.088 & 0.155 & 0.182 & 0.211 & 0.258 & 0.203 & 0.243 & 0.277 & 0.201 & 0.253 & 0.278 \\
+Shift-map & 0.088 & 0.240 & 0.304 & 0.231 & 0.272 & 0.318 & 0.242 & 0.281 & 0.323 & 0.251 & 0.285 & 0.340 \\
+Exemplar & 0.074 & 0.135 & 0.244$^{\dagger}$ & 0.197 & 0.239 & 0.283 & 0.185 & 0.246 & 0.266 & 0.188 & 0.256 & 0.268 \\
+LaMa & 0.033 & 0.100 & 0.202 & \textbf{0.160} & \textbf{0.186} & \textbf{0.224} & \textbf{0.171} & \textbf{0.230} & \textbf{0.256} & \textbf{0.174} & \textbf{0.238} & \textbf{0.260} \\
+\midrule
+Zero-fill (floor) & 0.310 & 0.325 & 0.320 & 0.343 & 0.344 & 0.332 & 0.356 & 0.309 & 0.307 & 0.355 & 0.311 & 0.309 \\
+\midrule
+\multicolumn{13}{@{}l}{\footnotesize $^{\dagger}$ The method filled the hole with the observed mean in most patch-runs (Section~\ref{sec:experiments:methods}).} \\
+\bottomrule
+\end{tabular}
+% END AUTO GMSD
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\caption{CSFR against the strongest classical method of each cell and against LaMa on GovDocs1, hole PSNR (dB). Rank: CSFR's place among itself and the classical methods. $\Delta$: CSFR minus the method, the mean over patches. Led: the share of source images in which CSFR has the higher mean. $\Delta_{\mathrm{cf}}$: the same difference over the patches on which no method reaches the 100\,dB cap. The strongest method is chosen after the fact (Section~\ref{sec:experiments:stats}).}
+\label{tab:paired-v2}
+\footnotesize
+% BEGIN AUTO PAIRED_V2
+\begin{tabular}{@{}l c l r c r r r c@{}}
+\toprule
+ & & \multicolumn{5}{c}{Strongest classical method} & \multicolumn{2}{c}{LaMa} \\
+\cmidrule(lr){3-7}\cmidrule(l){8-9}
+Cell & Rank & Method & $\Delta$ & 95\% CI & Led (\%) & $\Delta_{\mathrm{cf}}$ & $\Delta$ & 95\% CI \\
+\midrule
+CF1~L1 & 4/11 & Block-DCT thr. & $-$7.60 & [$-$8.54, $-$6.77] & 7 & $-$6.63 & +1.08 & [+0.80, +1.37] \\
+CF1~L2 & 4/11 & Block-DCT thr. & $-$6.28 & [$-$7.22, $-$5.47] & 7 & $-$5.41 & +1.43 & [+1.12, +1.75] \\
+CF1~L3 & 4/11 & Block-DCT thr. & $-$5.09 & [$-$6.01, $-$4.31] & 7 & $-$4.06 & +1.69 & [+1.36, +2.02] \\
+CF1~L4 & 3/11 & Block-DCT thr. & $-$3.93 & [$-$4.87, $-$3.15] & 7 & $-$3.11 & +2.84 & [+2.56, +3.13] \\
+CF1~L5 & 3/11 & Block-DCT thr. & $-$2.33 & [$-$2.95, $-$1.83] & 12 & $-$1.88 & +5.36 & [+5.02, +5.70] \\
+\midrule
+CF2~L1 & 8/11 & Block-DCT thr. & $-$3.10 & [$-$3.82, $-$2.39] & 33 & $-$0.40 & $-$0.57 & [$-$0.95, $-$0.20] \\
+CF2~L2 & 8/11 & Block-DCT thr. & $-$1.88 & [$-$2.53, $-$1.30] & 40 & +0.00 & $-$0.89 & [$-$1.23, $-$0.55] \\
+CF2~L3 & 4/11 & Block-DCT thr. & $-$0.73 & [$-$1.22, $-$0.29] & 51 & +0.15 & $-$0.93 & [$-$1.22, $-$0.65] \\
+CF2~L4 & 3/11 & Block-DCT thr. & $-$0.08 & [$-$0.42, +0.24] & 53 & +0.39 & $-$1.05 & [$-$1.32, $-$0.79] \\
+CF2~L5 & 1/11 & TV-only & +0.20 & [+0.04, +0.32] & 90 & +0.34 & $-$0.73 & [$-$0.97, $-$0.50] \\
+\midrule
+CF3~L1 & 7/11 & Block-DCT thr. & $-$4.65 & [$-$6.25, $-$3.14] & 59 & +0.51 & +1.64 & [+1.12, +2.15] \\
+CF3~L2 & 8/11 & Exemplar & $-$1.95 & [$-$3.46, $-$0.55] & 70 & +2.01 & +0.03 & [$-$0.46, +0.52] \\
+CF3~L3 & 7/11 & Exemplar & $-$2.26 & [$-$3.70, $-$0.97] & 69 & +1.22 & $-$0.19 & [$-$0.56, +0.17] \\
+CF3~L4 & 6/11 & Exemplar & $-$1.78 & [$-$3.13, $-$0.60] & 72 & +0.77 & $-$0.24 & [$-$0.56, +0.07] \\
+CF3~L5 & 6/11 & Exemplar & $-$0.87 & [$-$1.98, +0.11] & 71 & +0.81 & +0.12 & [$-$0.15, +0.37] \\
+\midrule
+CF4~L1 & 7/11 & Block-DCT thr. & $-$2.98 & [$-$4.37, $-$1.65] & 63 & +1.10 & +1.23 & [+0.89, +1.60] \\
+CF4~L2 & 7/11 & Navier--Stokes & $-$1.58 & [$-$2.34, $-$0.86] & 53 & +0.07 & +0.27 & [$-$0.16, +0.70] \\
+CF4~L3 & 6/11 & TV-only & $-$1.05 & [$-$1.74, $-$0.47] & 73 & +0.18 & $-$0.06 & [$-$0.39, +0.27] \\
+CF4~L4 & 6/11 & Exemplar & $-$0.82 & [$-$1.94, +0.12] & 71 & +0.83 & $-$0.22 & [$-$0.52, +0.08] \\
+CF4~L5 & 6/11 & Exemplar & $-$0.73 & [$-$1.84, +0.22] & 71 & +0.86 & +0.36 & [+0.07, +0.67] \\
+\bottomrule
+\end{tabular}
+% END AUTO PAIRED_V2
+\end{table*}
+
+\subsection{Convergent and fixed-budget solvers}
+\label{sec:results:solver}
+
+The released solver ran Adam for a fixed budget on a different objective (Section~\ref{sec:framework:solver}). Table~\ref{tab:solver} scores its released outputs, a re-run with a four times larger budget, and the convergent solver at three gap tolerances, on the released DFRWS 2006 patches and masks with the hole-only metrics. The two objectives differ, so the comparison is of reconstruction quality against iterations and time, not of objective values.
+
+Under scattered loss the arms agree: their CF1 means differ by at most \solverScatterDiffMax\,dB. Under burst and contiguous loss they do not. Quadrupling the Adam budget raised hole PSNR by \solverAdamLongGainMin\ to \solverAdamLongGainMax\,dB in the CF2 to CF4 family means, and the convergent solver was a further \solverFistaOverLongMin\ to \solverFistaOverLongMax\,dB ahead of that longer run. The released outputs are not an effect of the device: the CPU re-run of the released budget at mask seed~\solverRetimeSeed\ reproduced them bit for bit in every cell. The convergent solver met the certificate on every patch at every tolerance, and the hole PSNR of a cell differed by at most \solverTolDiffMax\,dB between the tolerances $\solverTolLoose$ and $\solverTolTight$, so the choice of tolerance does not move the reported quality. At the default tolerance it took a median of \solverItersMin\ to \solverItersMax\ iterations per patch, depending on the family, and \solverSecMin\ to \solverSecMax\,s per cell of \solverNPatches\ patches, against \solverAdamSecMin\ to \solverAdamSecMax\,s for 2400 Adam iterations on the same CPU.
+
+Fig.~\ref{fig:convergence} follows one cell, CF2~L5 at mask seed~0, past both budgets. Adam's own loss was lowest at \solverTraceLossMinIter\ iterations and \solverTraceLossRatio\ times as high at the last traced point, \solverTraceLastIter\ iterations, while its hole PSNR rose at every traced point. Stopped where its loss was lowest, it would have returned a hole PSNR of \solverTraceLossMinPsnr\,dB, against \solverTraceFinalPsnr\,dB for the certified reconstruction, so its own loss does not say when to stop. The hole PSNR of the convergent solver stayed within \solverSettleTol\,dB of its final value from \solverTraceSettledIter\ iterations on, and its largest gap fell from \solverTraceGapFirst\ to $\solverTraceGapLast$.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/solver_convergence.pdf}
+\caption{Convergence on one cell, DFRWS 2006 CF2~L5 at mask seed~0 (\solverNPatches\ patches), against iterations on a logarithmic axis. (a)~Mean hole PSNR of the released fixed-budget solver (Adam) and of the convergent solver; the dotted line marks the released budget. (b)~The loss the released implementation reports, which is not comparable in value with the objective of Eq.~\eqref{eq:J}. (c)~The largest Frank--Wolfe gap over the patches of the cell; the dashed line marks the default tolerance. Here the convergent solver runs without a tolerance, so every patch takes every iteration. Rendered by \texttt{scripts/\allowbreak render\allowbreak\_figures\allowbreak\_v2.py} from the trace of the solver comparison, with the values shown written to \texttt{results/\allowbreak figures\allowbreak\_v2/}.}
+\label{fig:convergence}
+\end{figure}
+
+\begin{table*}[!t]
+\centering
+\caption{Fixed-budget Adam and the convergent solver on the released DFRWS 2006 patches and masks. Columns: hole PSNR (dB) per family, the mean over levels and seeds; mean CPU time per cell of \solverNPatches\ patches (s/cell); the median number of iterations per patch; share of patches that met the certificate.}
+\label{tab:solver}
+\footnotesize
+% BEGIN AUTO SOLVER_CMP
+\begin{tabular}{@{}l*{4}{r}rrr@{}}
+\toprule
+ & \multicolumn{4}{c}{Hole PSNR (dB)} & & & \\
+\cmidrule(lr){2-5}
+Solver & CF1 & CF2 & CF3 & CF4 & s/cell & Iter. & Cert.\ (\%) \\
+\midrule
+Adam, 600 iterations (released, GPU) & 30.09 & 19.68 & 14.49 & 14.57 & -- & 600 & -- \\
+Adam, 600 iterations (CPU) & -- & -- & -- & -- & 8 & 600 & -- \\
+Adam, 2400 iterations (CPU) & 30.08 & 22.73 & 18.49 & 18.66 & 31 & 2400 & -- \\
+Convergent, gap $10^{-4}$ & 30.13 & 22.82 & 20.22 & 20.62 & 14 & 650 & 100.0 \\
+Convergent, gap $10^{-6}$ (default) & 30.13 & 22.82 & 20.22 & 20.62 & 20 & 905 & 100.0 \\
+Convergent, gap $10^{-10}$ & 30.13 & 22.82 & 20.22 & 20.62 & 31 & 1425 & 100.0 \\
+\midrule
+\multicolumn{8}{@{}l}{\footnotesize The CPU re-run at mask seed~0 reproduces the released outputs bit for bit in every cell; its row reports time only.} \\
+\multicolumn{8}{@{}l}{\footnotesize The released run was timed on its GPU, so its time is not shown.} \\
+\bottomrule
+\end{tabular}
+% END AUTO SOLVER_CMP
+\end{table*}
+
+\subsection{Constraint ablation}
+\label{sec:results:ablation}
+
+Each arm removes one part of CSFR and is solved under the same stopping rule (Section~\ref{sec:experiments:methods}); Section~\ref{sec:results:quality} gives the few patch-solves of the TV-only arm that reached the iteration cap. Table~\ref{tab:ablation-v2} gives the hole-PSNR difference between CSFR and each arm on the primary corpus at mask seed \sweepAblationSeeds, and the share of imputed pixels that leave the range when C3 is removed.
+
+Total variation carries the reconstruction. Without it (DCT only), hole PSNR is lower in every cell, by \ablNoTvMin\ to \ablNoTvMax\,dB, with a Holm-adjusted $p < \statsAlpha$ in every cell.
+
+The DCT and high-frequency terms are what CSFR adds to its TV-only arm. On mean hole PSNR they cost more often than they gain: the TV-only arm is ahead in \ablTvNBehind\ of the 20 cells, by up to \ablTvBehindMax\,dB, and behind in \ablTvNAhead, by up to \ablTvAheadMax\,dB. Under burst and contiguous loss the difference has the cause found in Section~\ref{sec:results:quality}. Of the holes whose true content is flat, the TV-only arm reproduces \ablTvBcFlatCapShare\% exactly, and in every CF2 to CF4 cell those holes move the mean difference in its favour, by \ablTvBcFlatMin\ to \ablTvBcFlatMax\,dB. On the other holes CSFR is ahead in every such cell, by \ablTvBcRestMin\ to \ablTvBcRestMax\,dB; the median difference favours CSFR in every such cell, and CSFR is ahead on \ablTvBcAheadMin\% to \ablTvBcAheadMax\% of the patches. Scattered loss leaves no flat hole. There the TV-only arm is ahead at \ablTvScatterBehindLevels\ on most patches, with CSFR ahead on at most \ablTvScatterAheadShareMax\% of them, and CSFR is ahead at \ablTvScatterAheadLevels.
+
+The high-frequency penalty has a cost under light scattered loss. Without it hole PSNR is higher by \ablNoFcScatterBehindMin\ to \ablNoFcScatterBehindMax\,dB at CF1 \ablNoFcScatterBehindLevels, where CSFR is ahead on at most \ablNoFcScatterAheadShareMax\% of the patches; it is lower at \ablNoFcScatterAheadLevels, by up to \ablNoFcScatterAheadMax\,dB, and the difference at \ablNoFcScatterNsLevels\ is not significant. Under burst and contiguous loss the flat holes favour the arm without the penalty in every cell, and on the other holes the penalty changes hole PSNR by at most \ablNoFcBcRestMaxAbs\,dB in either direction.
+
+Removing the range constraint changes hole PSNR by at most \ablClipMaxAbs\,dB in any cell, but \ablClipShare\% of the imputed pixels then leave $[0, 255]$, by up to \ablClipMaxExcess\ grey levels; with C3 none do. C3 keeps the output an 8-bit image; it is not a source of accuracy.
+
+\begin{table*}[!t]
+\centering
+\caption{Constraint ablation on GovDocs1 at mask seed \sweepAblationSeeds: hole PSNR of CSFR minus the arm (dB), with Holm-adjusted Wilcoxon tests across the arms. TV only: $\lambda_{\ell_1} = \lambda_{\mathrm{FC}} = 0$. DCT only: $\lambda_{\mathrm{TV}} = 0$. No HF penalty: $\lambda_{\mathrm{FC}} = 0$. No C3: no range constraint.}
+\label{tab:ablation-v2}
+\footnotesize
+% BEGIN AUTO ABLATION_V2
+\begin{tabular}{@{}l*{12}{r}@{}}
+\toprule
+ & \multicolumn{3}{c}{CF1} & \multicolumn{3}{c}{CF2} & \multicolumn{3}{c}{CF3} & \multicolumn{3}{c}{CF4} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(l){11-13}
+Arm & L1 & L3 & L5 & L1 & L3 & L5 & L1 & L3 & L5 & L1 & L3 & L5 \\
+\midrule
+TV only & $-$1.13$^{*}$ & $-$0.26$^{*}$ & +0.73$^{*}$ & $-$2.05$^{*}$ & $-$0.37$^{*}$ & +0.24$^{*}$ & $-$3.36$^{*}$ & $-$1.27$^{*}$ & $-$0.33$^{*}$ & $-$2.92$^{*}$ & $-$1.05$^{*}$ & $-$0.48$^{*}$ \\
+DCT only & +1.41$^{*}$ & +0.97$^{*}$ & +0.44$^{*}$ & +4.66$^{*}$ & +2.81$^{*}$ & +1.69$^{*}$ & +7.25$^{*}$ & +3.88$^{*}$ & +2.15$^{*}$ & +6.41$^{*}$ & +3.66$^{*}$ & +2.16$^{*}$ \\
+No HF penalty & $-$2.43$^{*}$ & $-$1.30$^{*}$ & +0.35$^{*}$ & $-$0.71$^{*}$ & $-$0.17$^{*}$ & +0.06$^{*}$ & $-$1.67 & $-$0.02$^{*}$ & +0.04$^{*}$ & $-$1.56 & $-$0.04$^{*}$ & +0.01$^{*}$ \\
+No C3 & +0.00$^{*}$ & +0.00$^{*}$ & +0.00 & $-$0.05 & $-$0.00$^{*}$ & +0.00$^{*}$ & +0.01 & $-$0.04 & $-$0.00$^{*}$ & +0.06 & +0.07$^{*}$ & $-$0.00$^{*}$ \\
+\midrule
+\multicolumn{13}{@{}l}{\footnotesize $^{*}$ Holm-adjusted Wilcoxon $p < 0.05$ across the arms.} \\
+\multicolumn{13}{@{}l}{\footnotesize Without C3, 2.63\% of the imputed pixels leave $[0, 255]$, by up to 158.4 grey levels; with it, none do.} \\
+\bottomrule
+\end{tabular}
+% END AUTO ABLATION_V2
+\end{table*}
+
+\subsection{Sensitivity record fidelity}
+\label{sec:results:fidelity}
+
+For up to three observed pixels per patch, at distances 1, 3 and at least 8 from the hole where such pixels exist, the column of the record is compared with the difference quotient of a perturbed re-solve (Section~\ref{sec:framework:audit}). Table~\ref{tab:fidelity} gives the relative error against the reference re-solve, and SRF against the reference and the operational re-solve, at a perturbation of one grey level. The supplement gives perturbations from \recDeltaMin\ to \recDeltaMax\ grey levels and other tolerances. Fig.~\ref{fig:record} shows the record of one reconstruction: the rows its manifest stores and one column checked against re-solves.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/record_walkthrough.pdf}
+\caption{Sensitivity record of one CSFR reconstruction: the first patch of GovDocs1 under CF3~L5 at mask seed~0, whose manifest the fidelity experiment writes. (a)~Source patch. (b)~Observed pixels and the queried pixels. Pixels 1, 2 and 3 are the row queries of Section~\ref{sec:framework:audit}: the imputed pixels at distance 1 and 3 from the observed region and the deepest, first in raster order. Pixel $k$ is the observed pixel at distance 1 from the hole. (c)~CSFR reconstruction. (d)~The column of $k$: predicted entries against those measured by perturbing $Y_{k}$ by $\delta$ and re-solving at the reference tolerance, for the three perturbations of the fidelity experiment, with the relative error $e(\delta)$ in the legend; the line marks equality. (e)--(g)~The rows of pixels 1 to 3 over the observed pixels, in grey levels of the imputed pixel per grey level of the observed pixel, each on its own symmetric scale. Below each: the conjugate-gradient iterations and relative residual, the affine defect $1 - \sum w$ (zero for an exact row when no imputed pixel is at a bound), and the support. (h)~The sum of $|w|$ over the observed pixels at each distance from the hole. A row is a derivative of the solution map, not a share of the pixel value. Rendered by \texttt{scripts/\allowbreak render\allowbreak\_figures\allowbreak\_v2.py}, which re-solves the patch, checks it against the released output and writes the numbers shown to \texttt{results/\allowbreak figures\allowbreak\_v2/}.}
+\label{fig:record}
+\end{figure*}
+
+Of the \recNQueries\ column queries, \recSrfPooled\% meet the SRF criterion at a perturbation of one grey level. Per cell, SRF ranges from \recSrfCellMin\% to \recSrfCellMax\% and the median relative error from \recErrMedMin\% to \recErrMedMax\%. On the \recTopK\ largest entries the record agrees in sign with the measured response for every query. The operational re-solve gives the SRF of the reference in every cell, so an examiner who re-runs the tool at its own tolerance observes what the reference observes.
+
+Every failure is next to the hole. Of the \recNearN\ queries at distance 1, \recNearFail\ fail the criterion (SRF \recNearSrf\%), with errors up to \recNearErrMax\%; the \recFarN\ queries farther away all meet it, with errors up to \recFarErrMax\%. The error grows in proportion to the perturbation: the median of $e(1)/e(\recDeltaMin)$ is \recRatioLow\ (10th to 90th percentile \recRatioLowPTen\ to \recRatioLowPNinety) and that of $e(\recDeltaMax)/e(1)$ is \recRatioHigh\ (\recRatioHighPTen\ to \recRatioHighPNinety). Both ratios are four for the second-order remainder of an exact derivative, whereas an error in the derivative itself would not shrink with $\delta$ and would bring them towards one. The departure is therefore almost entirely the curvature of the solution map, which is strongest next to the hole, and SRF falls as the perturbation grows, from \recSrfSmallDelta\% at $\delta = \recDeltaMin$ to \recSrfLargeDelta\% at $\delta = \recDeltaMax$. The record states the response to small changes of an observed pixel; for changes of several grey levels next to the hole it is a first-order approximation with the errors given here.
+
+\begin{table}[!t]
+\centering
+\caption{Sensitivity record fidelity on GovDocs1 at a perturbation of one grey level: median and 90th percentile of the relative error against the reference re-solve, SRF against the reference (ref) and the operational re-solve (op), sign agreement of the largest entries, and time per record row.}
+\label{tab:fidelity}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+% BEGIN AUTO FIDELITY
+\begin{tabular}{@{}l r r r r r r r@{}}
+\toprule
+ & & \multicolumn{2}{c}{Rel.\ error (\%)} & \multicolumn{2}{c}{SRF (\%)} & & \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Cell & Queries & Median & P90 & ref & op & Sign (\%) & ms \\
+\midrule
+CF1~L1 & 24 & 1 & 2.8 & 95.8 & 95.8 & 100.0 & 84 \\
+CF1~L3 & 15 & 1.35 & 11.6 & 86.7 & 86.7 & 100.0 & 134 \\
+CF1~L5 & 10 & 6.23 & 13.8 & 70.0 & 70.0 & 100.0 & 236 \\
+\midrule
+CF2~L1 & 30 & 0.825 & 2.22 & 100.0 & 100.0 & 100.0 & 242 \\
+CF2~L3 & 30 & 0.957 & 1.36 & 100.0 & 100.0 & 100.0 & 374 \\
+CF2~L5 & 30 & 0.748 & 2.41 & 100.0 & 100.0 & 100.0 & 486 \\
+\midrule
+CF3~L1 & 30 & 0.958 & 3.76 & 96.7 & 96.7 & 100.0 & 185 \\
+CF3~L3 & 30 & 0.761 & 14.8 & 86.7 & 86.7 & 100.0 & 324 \\
+CF3~L5 & 30 & 0.737 & 9.96 & 90.0 & 90.0 & 100.0 & 451 \\
+\midrule
+CF4~L1 & 30 & 1.09 & 13.6 & 86.7 & 86.7 & 100.0 & 182 \\
+CF4~L3 & 30 & 0.802 & 8.8 & 90.0 & 90.0 & 100.0 & 352 \\
+CF4~L5 & 30 & 0.937 & 11.8 & 83.3 & 83.3 & 100.0 & 454 \\
+\bottomrule
+\end{tabular}
+% END AUTO FIDELITY
+\end{table}
+
+\subsection{Comparison records}
+\label{sec:results:records}
+
+For the same query pixels, Table~\ref{tab:records} sets the CSFR record beside the exact record of linear interpolation and finite-difference records of linear interpolation and of Telea and Navier--Stokes inpainting at perturbations of one and four grey levels. Linear interpolation has a record only for hole pixels inside the convex hull of the observed pixels, so it has none under CF3 and CF4. Fig.~\ref{fig:records} shows the records of one query pixel.
+
+The CSFR record is global. For every query its column is non-zero on at least \recCsfrSupportMinShare\% of the free hole pixels, and the median distance of its weight from the queried pixel is \recCsfrReachMin\ to \recCsfrReachMax\ pixels. The records of the comparison methods are concentrated near the query: where they are not zero, their median support is at most \recCmpSupportMax\ hole pixels and the median distance of their weight from the query at most \recCmpReachMax\ pixels (Table~\ref{tab:records}).
+
+An observed pixel enters linear interpolation only as a vertex of a triangle that covers hole pixels. Its exact record is zero for \recLinZeroScatter\% of the CF1 and CF2 queries and for every CF3 and CF4 query. Its finite-difference records equal the exact record to within a relative error of $\recLinFdMaxDiff$, as they must for a linear method.
+
+Telea and Navier--Stokes inpainting run on 8-bit images, so their output is piecewise constant in the observed values. A change of one grey level leaves their output unchanged for \recPdeZeroOne\% of the queries, and a change of four grey levels for \recPdeZeroFour\%. Where the four-grey-level record is not zero, the median relative difference between the two records is \recPdeFdDiffMed, the value it takes when the one-grey-level record is zero; where both are non-zero, its median is \recPdeFdDiffBothMin\ for one method and \recPdeFdDiffBothMax\ for the other. The finite-difference records of these methods thus depend on the perturbation chosen, and neither is a derivative of the method, whereas the CSFR record is the derivative of the solution map and is validated against re-solves (Section~\ref{sec:results:fidelity}).
+
+\begin{table*}[!t]
+\centering
+\caption{Records of CSFR and of the comparison methods for the same query pixels on GovDocs1. For the queries whose record is not zero, the table gives the medians of its $\ell_1$ norm, its support size and its $|w|$-weighted mean distance from the query. It also gives the share of queries whose record is zero. FD: finite difference at a perturbation of $\delta$ grey levels. Telea and Navier--Stokes inpainting run on 8-bit images, as in the sweep.}
+\label{tab:records}
+\footnotesize
+% BEGIN AUTO RECORDS_CMP
+\begin{tabular}{@{}l*{8}{r}@{}}
+\toprule
+ & \multicolumn{4}{c}{CF1--CF2} & \multicolumn{4}{c}{CF3--CF4} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+Record & $\ell_1$ & Supp. & Dist. & Zero (\%) & $\ell_1$ & Supp. & Dist. & Zero (\%) \\
+\midrule
+CSFR & 1.82 & 1229 & 32.8 & 0 & 2.14 & 1216 & 29.8 & 0 \\
+Linear, exact & 1.04 & 2 & 1.2 & 76 & -- & -- & -- & 100 \\
+Linear, FD $\delta = 1$ & 1.04 & 2 & 1.2 & 76 & -- & -- & -- & 100 \\
+Linear, FD $\delta = 4$ & 1.04 & 2 & 1.2 & 76 & -- & -- & -- & 100 \\
+Telea, FD $\delta = 1$ & 1.50 & 2 & 2.0 & 85 & 11.50 & 8 & 3.8 & 86 \\
+Telea, FD $\delta = 4$ & 0.75 & 3 & 2.0 & 69 & 6.75 & 25 & 7.3 & 69 \\
+Navier--Stokes, FD $\delta = 1$ & 2.00 & 2 & 1.5 & 85 & 45.00 & 45 & 10.1 & 76 \\
+Navier--Stokes, FD $\delta = 4$ & 1.50 & 4 & 1.9 & 68 & 28.12 & 82 & 11.6 & 63 \\
+\bottomrule
+\end{tabular}
+% END AUTO RECORDS_CMP
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/record_comparison.pdf}
+\caption{Records of one observed pixel $k$: the first patch of GovDocs1 under CF2~L3 at mask seed~0 and its first observed pixel at distance 1 from the hole, one of the queries of Table~\ref{tab:records}. (a)~Observed pixels and $k$. (b)~The CSFR column and (c)~the exact column of linear interpolation: the change of each hole pixel per grey level of $Y_{k}$. (d)~The sum of $|c|$ over the hole pixels at each distance from $k$. (e)--(h)~Finite-difference columns of Telea and Navier--Stokes inpainting at perturbations of $\delta = 1$ and $4$ grey levels. Each map is on its own symmetric logarithmic scale in units of its largest $|c|$, linear below $10^{-3}$ of it; observed pixels are white and the outline marks the hole. Below each map: the largest $|c|$, the $\ell_1$ norm and the support. The CSFR column is non-zero on every hole pixel, also in the part of the hole that does not touch $k$; the other records are zero outside the part next to $k$, and the finite-difference records change with $\delta$. Rendered by \texttt{scripts/\allowbreak render\allowbreak\_figures\allowbreak\_v2.py}, which recomputes the records, checks them against the saved comparison and writes the numbers shown to \texttt{results/\allowbreak figures\allowbreak\_v2/}.}
+\label{fig:records}
+\end{figure*}
+
+\subsection{What the observed pixels can determine}
+\label{sec:results:oracle}
+
+Table~\ref{tab:oracle} reports the oracle-support diagnostic of Section~\ref{sec:problem:oracle} for the primary and the forensic corpus.
+
+Scattered loss leaves the oracle problem well conditioned at every level. On both corpora the median condition number of the observed rows is at most \oracleScatterCondMax, no CF1 patch exceeds $10^{3}$, and the oracle fit reaches a median hole PSNR of \oracleScatterPsnrMin\ to \oracleScatterPsnrMax\,dB. That fit is limited by the model, not by the mask: the best approximation of a patch by its \oracleKappa\ largest DCT coefficients leaves a median relative error of \oracleSparseErrMin\ to \oracleSparseErrMax\%. Under burst loss the median condition number rises at every level, from \oracleBurstCondFirstMin\ to \oracleBurstCondFirstMax\ at L1 to \oracleBurstCondLastMin\ to \oracleBurstCondLastMax\ at L5, where \oracleBurstAboveLastMin\ to \oracleBurstAboveLastMax\% of the patches exceed $10^{3}$. Under contiguous loss the observations stop determining the model from \oracleContigIllLevel\ on. In every CF3 and CF4 cell from that level, on both corpora, the median condition number exceeds $10^{4}$ and the least-squares fit, which is not clipped to the grey-level range, has a negative median hole PSNR. At L5, at least \oracleContigRankMin\% of the patches are rank-deficient on the oracle support.
+
+The measurement supports the incoherence argument about which masks determine a sparse model, but not the expectation that CSFR is most accurate where they do. Where the model is determined, under scattered loss, block-DCT thresholding, which uses a DCT sparsity model without CSFR's penalties, is the strongest method at every level (Section~\ref{sec:discussion:convexity}). Under contiguous loss, where the model is not determined, the penalty terms decide the fill: removing TV lowers hole PSNR in every cell (Section~\ref{sec:results:ablation}). On the patches that no method reconstructs exactly, CSFR is ahead of the strongest method at every contiguous-loss level of the primary corpus (Section~\ref{sec:results:quality}).
+
+\begin{table*}[!t]
+\centering
+\caption{Oracle-support diagnostic: median hole PSNR of the least-squares fit on the true support of the largest DCT coefficients, and the condition number of the observed rows of that basis (median, 90th percentile, share above $10^{3}$).}
+\label{tab:oracle}
+\footnotesize
+% BEGIN AUTO ORACLE
+\begin{tabular}{@{}l*{8}{r}@{}}
+\toprule
+ & \multicolumn{4}{c}{GovDocs1} & \multicolumn{4}{c}{DFRWS 2006} \\
+\cmidrule(lr){2-5}\cmidrule(l){6-9}
+Cell & PSNR & $\kappa_{50}$ & $\kappa_{90}$ & $>10^{3}$ (\%) & PSNR & $\kappa_{50}$ & $\kappa_{90}$ & $>10^{3}$ (\%) \\
+\midrule
+CF1~L1 & 25.6 & 1 & 1 & 0 & 26.9 & 1 & 1 & 0 \\
+CF1~L3 & 25.4 & 1 & 1 & 0 & 26.6 & 1 & 1 & 0 \\
+CF1~L5 & 24.9 & 2 & 3 & 0 & 26.1 & 2 & 3 & 0 \\
+\midrule
+CF2~L1 & 24.4 & 3 & 6 & 0 & 25.2 & 3 & 9 & 0 \\
+CF2~L3 & 21.8 & 8 & 31 & 0 & 22.8 & 12 & 41 & 0 \\
+CF2~L5 & $-$0.3 & 814 & $2.4{\times}10^{4}$ & 47 & $-$6.2 & $2.0{\times}10^{3}$ & $5.2{\times}10^{4}$ & 62 \\
+\midrule
+CF3~L1 & 23.0 & 2 & 6 & 3 & 24.4 & 3 & 5 & 0 \\
+CF3~L3 & $-$16.7 & $1.2{\times}10^{4}$ & $1.0{\times}10^{15}$ & 66 & $-$27.9 & $3.2{\times}10^{4}$ & $8.0{\times}10^{7}$ & 72 \\
+CF3~L5 & $-$166.4 & $1.0{\times}10^{16}$ & $8.5{\times}10^{16}$ & 100 & $-$171.3 & $9.4{\times}10^{15}$ & $7.3{\times}10^{16}$ & 100 \\
+\midrule
+CF4~L1 & 22.7 & 2 & 6 & 3 & 23.6 & 3 & 5 & 0 \\
+CF4~L3 & $-$15.8 & $1.2{\times}10^{4}$ & $9.1{\times}10^{14}$ & 66 & $-$26.8 & $3.2{\times}10^{4}$ & $8.0{\times}10^{7}$ & 72 \\
+CF4~L5 & $-$165.3 & $9.2{\times}10^{15}$ & $8.4{\times}10^{16}$ & 100 & $-$171.3 & $9.0{\times}10^{15}$ & $4.6{\times}10^{16}$ & 100 \\
+\bottomrule
+\end{tabular}
+% END AUTO ORACLE
+\end{table*}
+
+\subsection{Secondary corpora}
+\label{sec:results:external}
+
+Table~\ref{tab:external-v2} repeats the comparison of Table~\ref{tab:paired-v2} on DFRWS 2006 and Kodak. DFRWS 2006 draws \corpusDfrwsTopTwoShare\% of its patches from two images, so its intervals are wide and its estimates are secondary to those of the primary corpus.
+
+Scattered loss behaves as on the primary corpus. On both corpora the strongest method at every CF1 level is block-DCT thresholding, ahead of CSFR by \qDfrwsCFoneBehindMin\ to \qDfrwsCFoneBehindMax\,dB on DFRWS 2006 and \qKodakCFoneBehindMin\ to \qKodakCFoneBehindMax\,dB on Kodak, with intervals that exclude zero at every level, and CSFR is ahead of LaMa at every CF1 level.
+
+Under contiguous loss CSFR is closer to the strongest method than on the primary corpus at every level. It is first at \qDfrwsCFthreeNFirst\ of the five CF3 levels and \qDfrwsCFfourNFirst\ of the five CF4 levels on DFRWS 2006, and at \qKodakCFthreeNFirst\ and \qKodakCFfourNFirst\ on Kodak. Where another method is ahead, it leads by at most \qDfrwsCFthreeBehindMax\,dB (CF3) and \qDfrwsCFfourBehindMax\,dB (CF4) on DFRWS 2006 and by \qKodakCFthreeBehindMax\ and \qKodakCFfourBehindMax\,dB on Kodak. Across these 20 cells the interval excludes zero against CSFR in one cell and in its favour in three, all three on Kodak. The strongest method reconstructs no Kodak CF3 or CF4 patch exactly, and at most \mechDfrwsContigCappedMax\ of the \corpusDfrwsN\ DFRWS 2006 patches in a cell. The differences on DFRWS 2006 are small enough that even these few patches matter: on the patches that no method reconstructs to the cap, CSFR is ahead of the same method at \qDfrwsCFthreeCapfreeNAhead\ CF3 and \qDfrwsCFfourCapfreeNAhead\ CF4 levels, against \qDfrwsCFthreeNFirst\ and \qDfrwsCFfourNFirst\ in the primary analysis.
+
+Under burst loss CSFR is first at \qDfrwsCFtwoNFirst\ of the five levels on each corpus. On DFRWS 2006 LaMa is ahead of CSFR at every CF2 level, by up to \qDfrwsCFtwoLamaBehindMax\,dB, with intervals that exclude zero at every level.
+
+Overall, CSFR ranks first in \qDfrwsNFirst\ of the 20 DFRWS 2006 cells and \qKodakNFirst\ of the 20 Kodak cells, against \qGovNFirst\ on GovDocs1; on the patches that no method reconstructs to the cap, in \qDfrwsCapfreeNFirst\ and \qKodakCapfreeNFirst, against \qGovCapfreeNFirst. It is not the best method on hole GMSD in any cell of either corpus.
+
+\begin{table*}[!t]
+\centering
+\caption{CSFR on the secondary corpora (DFRWS 2006, Kodak), hole PSNR (dB): rank among itself and the classical methods, and the difference to the strongest classical method and to LaMa, with intervals that resample source images.}
+\label{tab:external-v2}
+\footnotesize
+% BEGIN AUTO EXTERNAL_V2
+\begin{tabular}{@{}l c l r c r r r c@{}}
+\toprule
+ & & \multicolumn{5}{c}{Strongest classical method} & \multicolumn{2}{c}{LaMa} \\
+\cmidrule(lr){3-7}\cmidrule(l){8-9}
+Cell & Rank & Method & $\Delta$ & 95\% CI & Led (\%) & $\Delta_{\mathrm{cf}}$ & $\Delta$ & 95\% CI \\
+\midrule
+\multicolumn{9}{@{}l}{\emph{DFRWS 2006}} \\
+CF1~L1 & 4/11 & Block-DCT thr. & $-$5.62 & [$-$10.05, $-$1.43] & 0 & $-$5.42 & +1.57 & [+0.04, +7.27] \\
+CF1~L3 & 4/11 & Block-DCT thr. & $-$3.59 & [$-$6.40, $-$1.37] & 0 & $-$3.37 & +3.06 & [+0.74, +10.01] \\
+CF1~L5 & 3/11 & Block-DCT thr. & $-$1.45 & [$-$2.52, $-$1.12] & 0 & $-$1.45 & +6.43 & [+4.48, +13.04] \\
+\midrule
+CF2~L1 & 3/11 & FSR & $-$0.73 & [$-$0.81, $-$0.51] & 17 & $-$0.74 & $-$0.72 & [$-$0.95, $-$0.18] \\
+CF2~L3 & 2/11 & FSR & $-$0.25 & [$-$0.38, $-$0.03] & 33 & $-$0.24 & $-$1.23 & [$-$3.03, $-$0.58] \\
+CF2~L5 & 1/11 & TV-only & +0.36 & [+0.28, +0.46] & 100 & +0.36 & $-$1.07 & [$-$3.60, $-$0.28] \\
+\midrule
+CF3~L1 & 1/11 & TV-only & +0.28 & [$-$0.59, +0.52] & 50 & +0.37 & +1.53 & [+0.39, +5.84] \\
+CF3~L3 & 2/11 & FSR & $-$0.63 & [$-$2.23, $-$0.20] & 33 & $-$0.49 & $-$0.74 & [$-$3.41, +0.45] \\
+CF3~L5 & 2/11 & TV-only & $-$0.07 & [$-$1.49, +0.23] & 67 & +0.13 & $-$0.32 & [$-$1.62, +0.76] \\
+\midrule
+CF4~L1 & 3/11 & Navier--Stokes & $-$0.22 & [$-$2.14, +0.29] & 67 & +0.13 & +0.67 & [+0.11, +1.57] \\
+CF4~L3 & 3/11 & FSR & $-$0.40 & [$-$1.90, +0.04] & 33 & $-$0.26 & $-$0.88 & [$-$4.12, +0.09] \\
+CF4~L5 & 2/11 & FSR & $-$0.17 & [$-$0.80, +0.22] & 67 & $-$0.18 & $-$0.31 & [$-$1.59, +0.53] \\
+\midrule
+\multicolumn{9}{@{}l}{\emph{Kodak}} \\
+CF1~L1 & 4/11 & Block-DCT thr. & $-$3.10 & [$-$3.67, $-$2.57] & 0 & $-$3.10 & +1.37 & [+0.68, +2.08] \\
+CF1~L3 & 4/11 & Block-DCT thr. & $-$2.51 & [$-$2.92, $-$2.11] & 0 & $-$2.51 & +2.56 & [+1.72, +3.44] \\
+CF1~L5 & 3/11 & Block-DCT thr. & $-$1.65 & [$-$2.05, $-$1.28] & 4 & $-$1.65 & +5.31 & [+4.47, +6.20] \\
+\midrule
+CF2~L1 & 3/11 & Block-DCT thr. & $-$0.48 & [$-$0.87, $-$0.15] & 29 & $-$0.36 & +0.05 & [$-$0.42, +0.51] \\
+CF2~L3 & 3/11 & FSR & $-$0.13 & [$-$0.38, +0.10] & 38 & $-$0.14 & $-$0.45 & [$-$0.97, +0.05] \\
+CF2~L5 & 1/11 & TV-only & +0.36 & [+0.26, +0.48] & 100 & +0.34 & $-$0.10 & [$-$0.52, +0.26] \\
+\midrule
+CF3~L1 & 1/11 & TV-only & +0.43 & [+0.17, +0.79] & 88 & +0.43 & +2.09 & [+1.69, +2.50] \\
+CF3~L3 & 2/11 & FSR & $-$0.03 & [$-$0.36, +0.27] & 62 & $-$0.03 & $-$0.04 & [$-$0.65, +0.52] \\
+CF3~L5 & 1/11 & TV-only & +0.07 & [$-$0.02, +0.15] & 58 & +0.07 & $-$0.12 & [$-$0.51, +0.24] \\
+\midrule
+CF4~L1 & 2/11 & Navier--Stokes & $-$0.05 & [$-$0.48, +0.33] & 67 & $-$0.05 & +1.65 & [+1.16, +2.20] \\
+CF4~L3 & 2/11 & FSR & $-$0.18 & [$-$0.49, +0.11] & 54 & $-$0.18 & $-$0.24 & [$-$0.73, +0.19] \\
+CF4~L5 & 5/11 & FSR & $-$0.14 & [$-$0.58, +0.23] & 62 & $-$0.14 & +0.05 & [$-$0.44, +0.53] \\
+\bottomrule
+\end{tabular}
+% END AUTO EXTERNAL_V2
+\end{table*}
+
+\subsection{Byte-corrupted JPEG files}
+\label{sec:results:jpeg}
+
+Baseline-sequential JPEG files, \jpegNGov\ from GovDocs1 and the \jpegNMikus\ carved from the Mikus images, are corrupted in their entropy-coded scan, as damage on a storage medium would corrupt them, at \jpegRepeats\ seeds per kind of damage. The file is truncated, a run of random bytes overwrites part of the scan, or the bits of one byte are inverted. A standard decoder in tolerant mode (Pillow) turns each damaged file into an image. It fills an unreadable tail with mid-grey, and after a corrupted byte the Huffman decoding can lose synchronisation, so the blocks that follow carry garbage. The luma of each decode is centre-cropped to at most \jpegMaxSide\,$\times$\,\jpegMaxSide\ pixels. The lost pixels are marked in three ways, from most to least informed. The oracle mask marks the $8 \times 8$ blocks whose mean absolute difference to the clean decode exceeds \jpegOracleThresh\ grey levels; it needs the clean file and stands for an ideal detector. The decoder mask marks the blocks of uniform mid-grey, which is how the decoder fills what it cannot decode; it also takes in flat mid-grey content. The offset mask marks every row of minimum coded units from the one in which the first corrupted byte falls, less a margin of \jpegMarginRows\ rows. That row is estimated from the byte's position in the scan, and the mask is what a carver who knows where the damage starts can build. Every method reconstructs from the decoded image and the mask, so the pixels the mask keeps carry what the decoder produced, and is scored against the clean decode over the pixels the oracle marks lost. Of the \jpegNCases\ corrupted files, \jpegNVisible\ decode with visible damage, a non-empty oracle mask; the others are counted and not reconstructed. Exemplar inpainting is not run on these images because of its cost. Table~\ref{tab:jpeg} gives the results with the error rates of each mask, and Fig.~\ref{fig:jpeg} shows one file under each kind of damage.
+
+Every CSFR solve met the certificate. Hole PSNRs are low, \jpegPsnrMin\ to \jpegPsnrMax\,dB in Table~\ref{tab:jpeg}, and the holes are large: the oracle marks a median of \jpegHoleTrunc\% of the pixels lost after a truncation and \jpegHoleOver\% after an overwritten run. With the oracle mask, CSFR is ahead of the strongest classical method by \jpegOracleTruncClass\,dB under truncation and by \jpegOracleOverClass\,dB after an overwritten run. It is behind block-DCT thresholding by \jpegOracleFlipBehind\,dB after a flipped byte (Wilcoxon $p$ of \jpegOracleFlipP). It is ahead of LaMa under every corruption, by \jpegOracleLamaMin\ to \jpegOracleLamaMax\,dB. Under truncation, CSFR's TV-only arm is ahead of CSFR in the mean, by \jpegTruncTv\,dB with every mask, while the median difference favours CSFR and the TV-only arm is ahead on at most \jpegTruncTvAheadMax\% of the cases. The ablation shows the same split between mean and median, carried there by holes with flat content (Section~\ref{sec:results:ablation}); its cause here is not measured.
+
+The decoder mask is close to the oracle after a truncation: it covers \jpegDecTruncCover\% of the loss, marks \jpegDecTruncFn\% of all pixels missing that the oracle keeps. On the same cases, it changes CSFR's hole PSNR by \jpegDecTruncCost\,dB against the oracle mask, a change that is not significant. After an overwritten run, it marks as observed the lost pixels that the decoder did not fill with grey, a mean of \jpegDecOverFp\% of all pixels. This costs CSFR \jpegDecOverCost\,dB. After a flipped byte, the decoder mask marks nothing missing in \jpegDecFlipNone\ of the \jpegVisFlip\ damaged files and covers \jpegDecFlipCover\% of the loss: the damage leaves little grey fill for it to find. The offset mask covers at least \jpegOffCoverMin\% of the loss under every corruption, at the price of whole rows of intact pixels. After a flipped byte it marks a median of \jpegOffFlipMissing\% of the pixels missing, where the oracle marks \jpegHoleFlip\%. Against the oracle mask on the same cases, it costs CSFR \jpegOffCostTrunc, \jpegOffCostOver\ and \jpegOffCostFlip\,dB under truncation, an overwritten run and a flipped byte. With the decoder and offset masks, CSFR minus the strongest classical method lies between \jpegImpClassMin\ and \jpegImpClassMax\,dB, a difference that is significant only under truncation, where CSFR is ahead. CSFR is behind LaMa only with the decoder mask after a flipped byte, by \jpegFlipDecLama\,dB over the \jpegFlipDecN\ cases that mask leaves to fill. In the other cells with these masks it is ahead by \jpegImpLamaMin\ to \jpegImpLamaMax\,dB, significantly except after a flipped byte. The cases compared differ between masks. A case whose mask marks nothing or every pixel missing is counted but not compared (Table~\ref{tab:jpeg}). Every cost above is paired over the cases that two masks share.
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/jpeg_examples.pdf}
+\caption{One GovDocs1 JPEG file at the first seed, truncated, overwritten by a run of random bytes and with one byte inverted (rows). Columns: the clean and the corrupted decode; the oracle, decoder and offset masks; and the CSFR and LaMa reconstructions with the oracle mask, with their hole PSNR. In the masks, grey marks pixels marked missing and orange lost pixels marked observed; each mask gives the share of all pixels it marks missing and, as FP, the lost pixels it marks observed as a share of all pixels. Rendered by \texttt{scripts/\allowbreak render\allowbreak\_figures\allowbreak\_v2.py}, which rebuilds each case from the source file and checks it against the released inputs, with the numbers shown written to \texttt{results/\allowbreak figures\allowbreak\_v2/}.}
+\label{fig:jpeg}
+\end{figure*}
+
+\begin{table*}[!t]
+\centering
+\caption{Byte-corrupted JPEG files: hole PSNR (dB) over the pixels the oracle marks lost, per corruption and mask, over the cases whose mask leaves something to fill and something observed. The table also gives CSFR's paired differences to the strongest classical method and to LaMa; against the oracle, it gives the share of the lost pixels each mask marks missing (Cover) and the lost pixels it marks observed as a share of all pixels (FP).}
+\label{tab:jpeg}
+\footnotesize
+% BEGIN AUTO JPEG
+\begin{tabular}{@{}l l r r l r r r r r r@{}}
+\toprule
+ & & & & \multicolumn{2}{c}{Best classical} & & \multicolumn{2}{c}{CSFR $-$} & \multicolumn{2}{c}{Mask (\%)} \\
+\cmidrule(lr){5-6}\cmidrule(lr){8-9}\cmidrule(l){10-11}
+Corruption & Mask & Cases & CSFR & Method & PSNR & LaMa & classical & LaMa & Cover & FP \\
+\midrule
+Truncation & Oracle & 198 & 14.32 & Navier--Stokes & 14.21 & 13.72 & +0.11$^{*}$ & +0.60$^{*}$ & 100.0 & 0.00 \\
+ & Decoder & 198 & 14.28 & Navier--Stokes & 14.02 & 13.54 & +0.26$^{*}$ & +0.74$^{*}$ & 99.8 & 0.06 \\
+ & Offset & 196 & 13.54 & Navier--Stokes & 13.23 & 12.51 & +0.31$^{*}$ & +1.03$^{*}$ & 99.3 & 0.25 \\
+\midrule
+Overwritten run & Oracle & 189 & 13.95 & Block-DCT thr. & 13.29 & 12.95 & +0.66$^{*}$ & +1.00$^{*}$ & 100.0 & 0.00 \\
+ & Decoder & 180 & 13.13 & Block-DCT thr. & 12.99 & 12.03 & +0.15 & +1.10$^{*}$ & 96.2 & 1.02 \\
+ & Offset & 166 & 12.60 & Block-DCT thr. & 12.50 & 11.64 & +0.10 & +0.96$^{*}$ & 98.8 & 0.37 \\
+\midrule
+Flipped byte & Oracle & 162 & 17.03 & Block-DCT thr. & 17.96 & 15.71 & $-$0.93 & +1.32$^{*}$ & 100.0 & 0.00 \\
+ & Decoder & 26 & 14.53 & Block-DCT thr. & 14.71 & 14.54 & $-$0.18 & $-$0.01$^{*}$ & 1.4 & 21.52 \\
+ & Offset & 139 & 14.04 & Block-DCT thr. & 13.78 & 13.62 & +0.26 & +0.42 & 98.7 & 0.05 \\
+\midrule
+\multicolumn{11}{@{}l}{\footnotesize $^{*}$ Wilcoxon signed-rank $p < 0.05$, paired by case, not corrected for multiplicity.} \\
+\multicolumn{11}{@{}l}{\footnotesize Cases counted and not compared: the mask marks nothing missing in 2 (overwritten run, decoder mask) and 138 (flipped byte, decoder mask) and every pixel missing in 2 (truncation, offset mask), 12 (overwritten run, oracle mask), 19 (overwritten run, decoder mask), 35 (overwritten run, offset mask), 2 (flipped byte, oracle mask) and 25 (flipped byte, offset mask).} \\
+\bottomrule
+\end{tabular}
+% END AUTO JPEG
+\end{table*}
+
+\subsection{Errors in the mask}
+\label{sec:results:maskerr}
+
+On the primary corpus at one mask seed, the true mask of CF1, CF2 and CF3 at L3 and L5 is eroded or dilated by one and two pixels, or has one or five percent of its pixels flipped. Erosion marks observed pixels next to the hole as missing, a false negative. Dilation marks lost pixels next to the boundary as observed, a false positive, which carries the value~0 that the zero-filled input holds there. A flip makes both errors at random positions. CSFR, LaMa and the six classical methods of Table~\ref{tab:maskerr} reconstruct from the wrong mask and are scored over the true hole; dictionary learning, shift-map and exemplar inpainting are not part of this experiment. Each of these methods returns the pixels its mask marks observed unchanged, so a false positive enters every reconstruction as it is. Table~\ref{tab:maskerr} gives the change in hole PSNR against the true mask per family, with the share of the hole marked observed and of the observed pixels marked missing; the supplement gives every cell.
+
+Under burst and contiguous loss, false negatives cost little and false positives cost much. Linear interpolation, which is at the zero-fill floor under CF3 with the true mask, is left out of the comparisons there. A two-pixel erosion, which marks up to \maskErodeFnMax\% of the observed pixels missing, lowers CSFR's hole PSNR by at most \maskErodeCsfrMax\,dB and no method's by more than \maskErodeAnyMax\,dB. A one-pixel dilation marks \maskDilateFpMin\% to \maskDilateFpMax\% of the hole observed, yet it lowers CSFR's hole PSNR by \maskDilateCsfrMin\ to \maskDilateCsfrMax\,dB, and in every CF2 and CF3 cell every method loses more from it than from the two-pixel erosion. After a dilation, every observed pixel next to the remaining hole is a false positive, and CSFR's hole PSNR is within \maskDilateCsfrOverFloorMax\,dB of filling the hole with zeros. Block-DCT thresholding loses least under every dilation of every CF2 and CF3 cell, \maskDilateGulMin\ to \maskDilateGulMax\,dB at one pixel. Flipping one percent of the pixels, which turns about one percent of the hole into isolated false zeros, costs CSFR \maskFlipCsfrMin\ to \maskFlipCsfrMax\,dB. For CSFR and the methods compared, a mask that marks a doubtful pixel missing costs far less than one that marks a lost pixel observed. How much a false positive costs depends on the value it carries, here the~0 of the zero-filled input; in the byte-corrupted files of Section~\ref{sec:results:jpeg}, a false positive carries what the decoder produced.
+
+Under scattered loss, a one-pixel erosion or dilation is not a small error. Almost every pixel lies next to the hole. A one-pixel dilation marks the whole hole observed in \maskCFoneDilateAllObs\ of the \corpusGovN\ patches at L3 and \maskCFoneDilateFpLfive\% of the hole at L5, and every method is then within \maskCFoneDilateOverFloorMax\,dB of filling the hole with zeros. A one-pixel erosion marks \maskCFoneErodeFnLthree\% of the observed pixels missing at L3; at L5 it leaves no observed pixel in \maskCFoneErodeNoneLfive\ of the patches, and a two-pixel erosion leaves none in any. These rows of Table~\ref{tab:maskerr} do not measure a small error: erosion removes most of the observations, and dilation leaves almost nothing to reconstruct. Under dilation each method's change is its distance above the floor with the true mask, so the most accurate method loses most. A one-percent flip is the comparable error under scattered loss: it costs CSFR \maskCFoneFlipCsfrMin\ to \maskCFoneFlipCsfrMax\,dB and the other methods \maskCFoneFlipOtherMin\ to \maskCFoneFlipOtherMax\,dB.
+
+\begin{table*}[!t]
+\centering
+\caption{Mask errors on GovDocs1 at mask seed~0: change in hole PSNR (dB) against the true mask, paired by patch, the mean over L3 and L5 of each family. FP: share of the true hole marked observed; FN: share of the observed pixels marked missing. The supplement gives every cell.}
+\label{tab:maskerr}
+\footnotesize
+% BEGIN AUTO MASKERR
+\begin{tabular}{@{}l*{10}{r}@{}}
+\toprule
+ & \multicolumn{8}{c}{Change in hole PSNR (dB)} & \multicolumn{2}{c}{Wrong mask (\%)} \\
+\cmidrule(lr){2-9}\cmidrule(l){10-11}
+Perturbation & CSFR & Linear & Telea & Navier--Stokes & Biharmonic & Block-DCT thr. & FSR & LaMa & FP & FN \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{CF1, mean over L3 and L5}} \\
+Erode 1\,px & $-$12.37 & $-$12.84 & $-$10.07 & $-$11.58 & $-$11.01 & $-$16.20 & $-$12.28 & $-$7.75 & 0.00 & 96.81 \\
+Erode 2\,px & $-$17.01 & $-$17.54 & $-$14.53 & $-$15.97 & $-$13.89 & $-$20.68 & $-$16.71 & $-$10.39 & 0.00 & 99.96 \\
+Dilate 1\,px & $-$20.08 & $-$17.59 & $-$17.44 & $-$18.89 & $-$20.83 & $-$23.66 & $-$19.63 & $-$16.54 & 96.77 & 0.00 \\
+Dilate 2\,px & $-$20.08 & $-$17.59 & $-$17.47 & $-$18.93 & $-$20.83 & $-$23.73 & $-$19.67 & $-$16.55 & 99.97 & 0.00 \\
+Flip 1\% & $-$4.43 & $-$3.43 & $-$2.99 & $-$4.14 & $-$5.92 & $-$8.28 & $-$4.76 & $-$2.57 & 1.00 & 1.00 \\
+Flip 5\% & $-$9.11 & $-$7.80 & $-$7.01 & $-$8.55 & $-$10.95 & $-$13.75 & $-$9.60 & $-$6.76 & 5.00 & 5.01 \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{CF2, mean over L3 and L5}} \\
+Erode 1\,px & $-$0.80 & $-$1.02 & $-$0.83 & $-$0.90 & $-$1.03 & $-$1.15 & $-$1.09 & $-$0.97 & 0.00 & 16.64 \\
+Erode 2\,px & $-$1.43 & $-$2.43 & $-$1.46 & $-$1.53 & $-$1.89 & $-$1.95 & $-$1.98 & $-$1.83 & 0.00 & 30.86 \\
+Dilate 1\,px & $-$14.57 & $-$14.04 & $-$11.97 & $-$12.62 & $-$13.67 & $-$10.27 & $-$12.58 & $-$14.81 & 13.46 & 0.00 \\
+Dilate 2\,px & $-$14.57 & $-$14.04 & $-$13.24 & $-$13.40 & $-$13.67 & $-$12.12 & $-$13.34 & $-$15.03 & 26.29 & 0.00 \\
+Flip 1\% & $-$7.75 & $-$10.62 & $-$9.37 & $-$9.56 & $-$10.66 & $-$6.28 & $-$9.45 & $-$8.08 & 1.00 & 1.00 \\
+Flip 5\% & $-$13.30 & $-$12.69 & $-$11.23 & $-$11.54 & $-$12.44 & $-$12.84 & $-$12.62 & $-$12.22 & 5.01 & 5.00 \\
+\midrule
+\multicolumn{11}{@{}l}{\textit{CF3, mean over L3 and L5}} \\
+Erode 1\,px & $-$0.09 & -- & $-$0.16 & $-$0.14 & $-$0.05 & $-$0.25 & $-$0.30 & $-$0.11 & 0.00 & 3.74 \\
+Erode 2\,px & $-$0.30 & -- & $-$0.42 & $-$0.38 & $-$0.50 & $-$0.43 & $-$0.51 & $-$0.40 & 0.00 & 7.49 \\
+Dilate 1\,px & $-$11.73 & -- & $-$10.48 & $-$11.20 & $-$11.38 & $-$3.20 & $-$9.31 & $-$8.64 & 3.74 & 0.00 \\
+Dilate 2\,px & $-$11.73 & -- & $-$12.03 & $-$12.25 & $-$11.38 & $-$4.31 & $-$11.45 & $-$9.83 & 7.49 & 0.00 \\
+Flip 1\% & $-$10.48 & -- & $-$11.32 & $-$11.19 & $-$10.38 & $-$4.48 & $-$9.99 & $-$11.11 & 1.00 & 1.01 \\
+Flip 5\% & $-$11.70 & -- & $-$11.93 & $-$11.80 & $-$11.00 & $-$10.30 & $-$12.06 & $-$11.49 & 5.00 & 5.02 \\
+\midrule
+\multicolumn{11}{@{}l}{\footnotesize --: Linear returns the zero-fill floor with the true mask in these cells, so its change does not measure robustness.} \\
+\bottomrule
+\end{tabular}
+% END AUTO MASKERR
+\end{table*}
+
+\subsection{Full-resolution colour images}
+\label{sec:results:fullres}
+
+The \fullresNKodak\ Kodak images at native size, \fullresNMikus\ colour JPEGs carved from the Mikus images and \fullresNGov\ GovDocs1 pages, centre-cropped to the size of a Kodak image, are corrupted under CF1, CF2 and CF3 at L3, with one mask shared by the three channels. The methods run per channel; LaMa runs on the colour image at native resolution, which is its training regime. Dictionary learning and exemplar inpainting are not run at this size because of their cost.
+
+Every CSFR solve met the certificate on every channel, after at most \fullresItersMax\ iterations. Under scattered loss, block-DCT thresholding is the strongest classical method, as on the primary corpus, and CSFR is behind it in every image, by \fullresCFoneClass\,dB on average. Under burst and contiguous loss, CSFR is ahead of every classical method in the mean. Its paired difference to the strongest of them, FSR, is \fullresCFtwoClass\,dB under CF2 and \fullresCFthreeClass\,dB under CF3; CSFR is ahead in \fullresCFtwoClassN\ and \fullresCFthreeClassN\ of the \fullresNImages\ images, and both differences are significant (two-sided Wilcoxon signed-rank test paired by image, $p < \statsAlpha$, not corrected for multiplicity). With LaMa in its own regime, CSFR minus LaMa is \fullresCFoneLama\,dB under scattered loss, where CSFR is ahead in \fullresCFoneLamaN\ of the images, a significant difference; under burst and contiguous loss it is \fullresCFtwoLama\ and \fullresCFthreeLama\,dB, and neither difference is significant.
+
+On the Kodak images, of $768 \times 512$ pixels, CSFR takes a median of \fullresCFoneSec, \fullresCFtwoSec\ and \fullresCFthreeSec\,s per image under CF1, CF2 and CF3, and one record row, for one imputed pixel, a median of \fullresRecSecMin\ to \fullresRecSecMax\,s. Its resident memory rises by at most \fullresCsfrMemMax\,MB per image. Each time is one wall-clock call on a workstation that also ran other work, so single times vary; Section~\ref{sec:results:cost} gives controlled timings on patches.
+
+\begin{table*}[!t]
+\centering
+\caption{Full-resolution colour images: hole PSNR (dB) per corruption, the mean over images and channels; per method, the median time of one call per image over every image and corruption, and the largest rise in resident memory in a call. LaMa runs in its own environment and is not timed.}
+\label{tab:fullres}
+\footnotesize
+% BEGIN AUTO FULLRES
+\begin{tabular}{@{}l*{5}{r}@{}}
+\toprule
+ & \multicolumn{3}{c}{Hole PSNR (dB)} & & \\
+\cmidrule(lr){2-4}
+Method & CF1~L3 & CF2~L3 & CF3~L3 & s/image & MB \\
+\midrule
+CSFR & 28.60 & 16.99 & 16.22 & 145.1 & 228 \\
+Linear & 28.12 & 16.17 & 7.38 & 23.9 & 573 \\
+Telea & 25.61 & 16.10 & 14.60 & 0.1 & 43 \\
+Navier--Stokes & 27.73 & 16.13 & 15.00 & 0.1 & 14 \\
+Biharmonic & 29.79 & 13.95 & 12.72 & 3.6 & 495 \\
+Block-DCT thr. & 31.71 & 14.92 & 14.59 & 58.4 & 69 \\
+FSR & 29.34 & 16.36 & 15.33 & 11.5 & 27 \\
+Shift-map & 17.07 & 13.72 & 9.37 & 86.1 & 24 \\
+LaMa & 25.44 & 17.10 & 15.92 & -- & -- \\
+\midrule
+\multicolumn{6}{@{}l}{\footnotesize Shift-map runs in a fresh interpreter per call: its time includes starting it, and its memory is not in the peak shown.} \\
+\bottomrule
+\end{tabular}
+% END AUTO FULLRES
+\end{table*}
+
+\subsection{Cost}
+\label{sec:results:cost}
+
+Table~\ref{tab:bench-v2} gives time per patch and the rise in peak resident memory, with no other experiment running, for a batch of \benchBatch\ patches in three cells, because the cost of CSFR depends on the geometry of the hole. For CSFR it also gives the iterations and the time of one record row.
+
+CSFR takes \benchCsfrMsMin\ to \benchCsfrMsMax\,ms per patch, after a median of \benchCsfrItersMin\ to \benchCsfrItersMax\ iterations depending on the cell. It is faster in every cell than block-DCT thresholding, the strongest classical method under scattered loss, which takes at least \benchGulMsMin\,ms, and slower than Telea and Navier--Stokes inpainting, which take at most \benchDiffusionMsMax\,ms. Its TV-only arm needs more iterations than CSFR in every cell and takes longer. One record row, for one imputed pixel of one patch, takes \benchRecMsMin\ to \benchRecMsMax\,ms; the reconstruction times above are per patch of a batch of \benchBatch. Times are means of \benchRepeats\ repeats after a warm-up call. In one further call, no method raises the resident memory of the process by more than \benchMemMax\,MB; it is sampled every \benchRssInterval\,s, so allocations of native libraries are included, and memory the warm-up allocated is not counted. LaMa runs in its own environment and is not timed here.
+
+\begin{table}[!t]
+\centering
+\caption{Time per patch and the rise in peak resident memory for a batch, and for CSFR the median iterations and the time of one record row, with no other experiment running.}
+\label{tab:bench-v2}
+\footnotesize
+% BEGIN AUTO BENCH_V2
+\begin{tabular}{@{}l*{4}{r}@{}}
+\toprule
+ & \multicolumn{3}{c}{ms per patch} & \\
+\cmidrule(lr){2-4}
+Method & CF1~L3 & CF2~L5 & CF3~L5 & MB \\
+\midrule
+CSFR & 22.9 & 109.1 & 125.8 & 11 \\
+TV-only & 329.9 & 225.4 & 145.0 & 18 \\
+Linear & 80.5 & 32.4 & 35.4 & 1 \\
+Telea & 1.3 & 1.3 & 0.9 & 0 \\
+Navier--Stokes & 1.1 & 1.4 & 0.9 & 0 \\
+Dict.\ learning & 1.5 & 36.1 & 195.0 & 2 \\
+Biharmonic & 7.5 & 16.8 & 19.7 & 4 \\
+Block-DCT thr. & 280.8 & 281.3 & 280.0 & 15 \\
+FSR & 208.7 & 130.8 & 109.0 & 7 \\
+Shift-map & 595.6 & 269.7 & 38.1 & 6 \\
+Exemplar & 171.5 & 37.2 & 47.1 & 10 \\
+\midrule
+\multicolumn{5}{@{}l}{\footnotesize CSFR, per cell: median iterations 280 / 1100 / 1330; one record row 43.5 / 192.7 / 168.3\,ms.} \\
+\multicolumn{5}{@{}l}{\footnotesize Shift-map runs in a fresh interpreter per call: its time includes starting it, and its memory is not in the peak shown.} \\
+\bottomrule
+\end{tabular}
+% END AUTO BENCH_V2
+\end{table}
+
+\subsection{Downstream tasks}
+\label{sec:results:downstream}
+
+Two tasks test whether a reconstruction preserves what an examiner would read from it. The first is digit classification on corrupted SVHN images with two classifiers trained on clean digits. The second is optical character recognition of GovDocs1 text lines, scored by the character error rate against the recognition of the clean line.
+
+Each classifier reads \dsNTest\ SVHN test images, damaged by every family at every level with \dsNSeeds\ mask seeds and reconstructed by every method, in \dsNCells\ cells. The first classifier is the CNN of the first version of this study. The second, a residual network of three stages trained for \dsResnetEpochs\ epochs on SVHN training images, is added in this revision. On the undamaged evaluation images their accuracy is \dsCleanCnn\ and \dsCleanResnet. Each confidence is temperature-scaled, with the temperature fitted on \dsNCalib\ clean SVHN test images disjoint from the evaluation images (\dsTempCnn\ for the CNN and \dsTempResnet\ for the residual network), and the expected calibration error (ECE) is taken over \dsEceBins\ equal-width bins of the scaled confidence. CSFR is compared with each other method of a cell by an exact McNemar test on correctness, paired by image and seed and Holm-adjusted across the methods of the cell. For selective prediction, a classifier answers only when its scaled confidence reaches a threshold; Fig.~\ref{fig:coverage} shows the accuracy on the images it answers against the share it answers, its coverage. Table~\ref{tab:downstream-v2} gives the accuracy and the ECE of each method.
+
+With both classifiers, CSFR's accuracy is below that of the strongest classical method in every family: averaged over the levels, CSFR minus that method is \dsCnnClassDiffMin\ to \dsCnnClassDiffMax\ with the CNN and \dsResnetClassDiffMin\ to \dsResnetClassDiffMax\ with the residual network. Cell by cell, CSFR is significantly behind the strongest classical method of the cell in \dsCnnClassBehindN\ and \dsResnetClassBehindN\ of the \dsNCells\ cells and significantly ahead of it in none. Against LaMa it is significantly ahead in \dsCnnLamaAheadN\ and \dsResnetLamaAheadN\ cells and significantly behind in \dsCnnLamaBehindN\ and \dsResnetLamaBehindN. The temperature is fitted on clean images. CSFR's ECE is higher at L5 than at L1 in every family: it ranges from \dsCnnEceCsfrMin\ to \dsCnnEceCsfrMax\ with the CNN and from \dsResnetEceCsfrMin\ to \dsResnetEceCsfrMax\ with the residual network. The largest ECE of any method in any cell is \dsCnnEceAllMax\ and \dsResnetEceAllMax. In selective prediction, CSFR's area under the risk-coverage curve is below that of the strongest classical method of the cell in \dsCnnAurcLowerN\ and \dsResnetAurcLowerN\ of the cells. These results describe the reconstructions as inputs to two classifiers; they are not evidence that a classifier's reading of a reconstruction can be relied on.
+
+The OCR set holds \ocrNCrops\ text lines from \ocrNDocs\ GovDocs1 files of the byte-corruption experiment. EasyOCR~\ocrEasyocr\ detects the lines on the clean page; at most \ocrPerDocMax\ lines a file are kept, with a detection confidence of at least \ocrConfMin\ and a height of \ocrHeightMin\ to \ocrHeightMax\ pixels, each scaled to a height of 64 pixels and padded to $64 \times 256$. Each line is damaged by the four families at L1, L3 and L5 with \ocrNSeeds\ mask seeds and reconstructed by every method. EasyOCR reads each output, and the reference is its reading of the undamaged line, so the reference and the outputs share the input domain. Table~\ref{tab:ocr} gives the character error rate of each method, averaged over the seeds per line and then over the lines. CSFR's error rate is above that of the strongest classical method of the cell in all \ocrNCells\ cells, by \ocrClassDiffMin\ to \ocrClassDiffMax, and the paired difference is significant in \ocrClassSigN\ of them (two-sided Wilcoxon signed-rank test paired by line, $p < \statsAlpha$, not corrected for multiplicity). Against LaMa, CSFR's error rate is lower under scattered loss at every level, by \ocrLamaScatterMin\ to \ocrLamaScatterMax, and each of these differences is significant. It is higher in every cell of burst damage and overwrite, significantly in \ocrLamaStructSigN\ of the \ocrLamaStructN, and under truncation no difference to LaMa is significant.
+
+\begin{table*}[!t]
+\centering
+\caption{Digit classification on corrupted SVHN. For each classifier, the table gives the accuracy on the reconstructions of each method per family, the mean over the levels and the \dsNSeeds\ mask seeds. It also gives the expected calibration error (ECE) of the temperature-scaled confidence, the mean over the \dsNCells\ cells, and the cells where CSFR is significantly ahead of or behind the method ($\pm$). Zero-fill is the floor.}
+\label{tab:downstream-v2}
+\footnotesize
+% BEGIN AUTO DOWNSTREAM_V2
+\begin{tabular}{@{}l*{12}{r}@{}}
+\toprule
+ & \multicolumn{6}{c}{CNN} & \multicolumn{6}{c}{ResNet} \\
+\cmidrule(lr){2-7}\cmidrule(l){8-13}
+Method & CF1 & CF2 & CF3 & CF4 & ECE & $\pm$ & CF1 & CF2 & CF3 & CF4 & ECE & $\pm$ \\
+\midrule
+CSFR & 0.858 & 0.508 & 0.671 & 0.647 & 0.090 & -- & 0.950 & 0.539 & 0.674 & 0.699 & 0.113 & -- \\
+TV-only & 0.853 & 0.464 & 0.647 & 0.628 & 0.101 & 13/0 & 0.944 & 0.494 & 0.662 & 0.683 & 0.119 & 10/0 \\
+Linear & 0.858 & 0.512 & 0.581 & 0.520 & 0.112 & 10/0 & 0.949 & 0.540 & 0.650 & 0.638 & 0.127 & 9/2 \\
+Telea & 0.841 & 0.497 & 0.669 & 0.624 & 0.120 & 8/2 & 0.931 & 0.530 & 0.709 & 0.693 & 0.140 & 7/5 \\
+Navier--Stokes & 0.852 & 0.505 & 0.654 & 0.619 & 0.122 & 6/2 & 0.943 & 0.536 & 0.676 & 0.680 & 0.141 & 9/3 \\
+Dict.\ learning & 0.649 & 0.407 & 0.642 & 0.631 & 0.124 & 16/0 & 0.701 & 0.430 & 0.665 & 0.687 & 0.158 & 14/1 \\
+Biharmonic & 0.864 & 0.574 & 0.696 & 0.660 & 0.078 & 1/10 & 0.955 & 0.617 & 0.723 & 0.724 & 0.103 & 0/13 \\
+Block-DCT thr. & 0.865 & 0.541 & 0.684 & 0.657 & 0.088 & 2/11 & 0.956 & 0.577 & 0.684 & 0.718 & 0.104 & 0/11 \\
+FSR & 0.859 & 0.532 & 0.652 & 0.636 & 0.103 & 6/5 & 0.948 & 0.569 & 0.689 & 0.690 & 0.139 & 3/6 \\
+Shift-map & 0.475 & 0.303 & 0.569 & 0.549 & 0.179 & 20/0 & 0.521 & 0.368 & 0.647 & 0.629 & 0.237 & 17/1 \\
+Exemplar & 0.668 & 0.388 & 0.589 & 0.604 & 0.135 & 17/0 & 0.726 & 0.428 & 0.656 & 0.662 & 0.193 & 14/0 \\
+LaMa & 0.798 & 0.593 & 0.666 & 0.676 & 0.087 & 4/8 & 0.861 & 0.632 & 0.721 & 0.723 & 0.123 & 3/11 \\
+Zero-fill (floor) & 0.288 & 0.254 & 0.581 & 0.520 & 0.171 & 20/0 & 0.289 & 0.314 & 0.650 & 0.638 & 0.282 & 16/0 \\
+\midrule
+\multicolumn{13}{@{}l}{\footnotesize Clean images: accuracy CNN 0.869, ResNet 0.957. $\pm$: cells where CSFR is ahead / behind (Holm-adjusted McNemar $p < 0.05$).} \\
+\bottomrule
+\end{tabular}
+% END AUTO DOWNSTREAM_V2
+\end{table*}
+
+\begin{table*}[!t]
+\centering
+\caption{Optical character recognition of GovDocs1 text lines: the character error rate of each method's reconstructions (lower is better) against EasyOCR's reading of the undamaged line, averaged over the \ocrNSeeds\ mask seeds per line and then over the \ocrNCrops\ lines. Bold: the lowest rate of the column. The floor is EasyOCR's reading of the damaged line itself.}
+\label{tab:ocr}
+\footnotesize
+% BEGIN AUTO OCR
+\begin{tabular}{@{}l*{12}{r}@{}}
+\toprule
+ & \multicolumn{3}{c}{CF1} & \multicolumn{3}{c}{CF2} & \multicolumn{3}{c}{CF3} & \multicolumn{3}{c}{CF4} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}\cmidrule(lr){8-10}\cmidrule(l){11-13}
+Method & L1 & L3 & L5 & L1 & L3 & L5 & L1 & L3 & L5 & L1 & L3 & L5 \\
+\midrule
+CSFR & 0.015 & 0.096 & 0.260 & 0.205 & 0.469 & 0.806 & 0.094 & 0.403 & 0.990 & 0.059 & 0.408 & 0.913 \\
+TV-only & 0.012 & 0.083 & 0.363 & 0.210 & 0.492 & 0.809 & 0.102 & 0.427 & 0.994 & 0.025 & 0.463 & 0.943 \\
+Linear & 0.016 & 0.079 & 0.281 & 0.167 & 0.439 & 0.815 & 0.170 & 0.558 & 0.987 & 0.306 & \textbf{0.352} & 0.955 \\
+Telea & 0.036 & 0.118 & 0.324 & 0.184 & 0.416 & 0.775 & 0.092 & 0.390 & 0.928 & \textbf{0.023} & 0.413 & 0.944 \\
+Navier--Stokes & 0.012 & 0.097 & 0.298 & 0.175 & 0.421 & 0.799 & 0.092 & 0.391 & 0.927 & \textbf{0.023} & 0.401 & 0.957 \\
+Dict.\ learning & 0.067 & 0.196 & 0.505 & 0.267 & 0.577 & 1.049 & 0.064 & 0.351 & 0.979 & 0.070 & 0.360 & 0.942 \\
+Biharmonic & \textbf{0.011} & 0.051 & \textbf{0.212} & 0.188 & 0.425 & 0.798 & \textbf{0.062} & 0.419 & 0.955 & 0.054 & 0.413 & 0.882 \\
+Block-DCT thr. & 0.012 & \textbf{0.034} & 0.226 & 0.196 & 0.467 & 0.808 & \textbf{0.062} & 0.378 & 0.974 & 0.026 & 0.437 & 0.843 \\
+FSR & 0.027 & 0.102 & 0.288 & 0.164 & 0.414 & 0.717 & 0.093 & 0.292 & 0.896 & 0.032 & 0.477 & 0.913 \\
+Shift-map & 0.130 & 1.367 & 2.332 & 0.185 & 0.568 & 3.341 & 0.076 & 0.533 & 1.042 & 0.111 & 0.402 & 0.991 \\
+Exemplar & 0.053 & 0.297 & 0.525 & 0.202 & 0.960 & 1.532 & 0.070 & 0.311 & 0.977 & 0.056 & 0.468 & 0.930 \\
+LaMa & 0.059 & 0.261 & 0.705 & \textbf{0.103} & \textbf{0.302} & \textbf{0.678} & 0.080 & \textbf{0.215} & \textbf{0.876} & 0.055 & 0.374 & \textbf{0.837} \\
+\midrule
+Corrupted input (floor) & 2.402 & 2.378 & 2.461 & 0.995 & 1.604 & 1.714 & 0.170 & 0.558 & 0.987 & 0.306 & 0.352 & 0.955 \\
+\bottomrule
+\end{tabular}
+% END AUTO OCR
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{figures/accuracy_coverage.pdf}
+\caption{Selective prediction on corrupted SVHN, the four families pooled. A classifier answers only when its temperature-scaled confidence reaches a threshold; each curve gives the accuracy on the images it answers against the share it answers (coverage). Rows: the two classifiers; columns: the severity levels L1, L3 and L5. CSFR, LaMa and the strongest classical method, by accuracy at full coverage, are in colour, the clean images dashed and every other method grey. Rendered by \texttt{scripts/\allowbreak render\allowbreak\_figures\allowbreak\_v2.py} from \texttt{results/\allowbreak downstream\allowbreak\_v2/\allowbreak stats/\allowbreak coverage.csv}, with the accuracies at full coverage written to \texttt{results/\allowbreak figures\allowbreak\_v2/}.}
+\label{fig:coverage}
+\end{figure*}
+
+\subsection{The Bounded-Unknown diagnostic}
+\label{sec:results:bu}
+
+The Bounded-Unknown diagnostic of Section~\ref{sec:framework:warnings} is computed from the mask alone. Two other mask statistics, the mean distance of the hole pixels to the nearest observed pixel and the hole fraction, are evaluated with it as predictors of a CSFR hole PSNR below \buThreshLow\ and below \buThreshHigh\,dB. The rule for keeping the diagnostic as a contribution was fixed before the data were seen. It is kept only if the pooled AUROC of the best predictor exceeds \buPooledMin\ and its AUROC within cells exceeds \buWithinMin\ in at least \buWithinShare\% of the cells where the outcome varies; otherwise it is reported as a description of the geometry of the corruption. Table~\ref{tab:bu} gives the AUROCs and the decision.
+
+The rule is met at neither threshold, so the diagnostic is reported as a description of the corruption and not as a predictor of failure. Over the \buNCells\ cells of the primary and the forensic corpus, \buFailLow\% of the reconstructions fall below \buThreshLow\,dB and \buFailHigh\% below \buThreshHigh\,dB. Pooled over the cells, the isolated-missing fraction has an AUROC of \buBuPooledLow\ and \buBuPooledHigh\ for the two outcomes, the mean distance to an observed pixel \buDistPooledLow\ and \buDistPooledHigh, and the hole fraction \buFracPooledLow\ and \buFracPooledHigh. These values come from the differences between families and levels. Within a cell, where both are fixed, no statistic reaches an AUROC of \buWithinMin\ in any cell, and the largest is \buWithinMax. A contiguous-loss cell has one mask for all its patches, so its within-cell AUROC is exactly one half; under scattered and burst loss the masks of a cell differ, but not in a way that separates the reconstructions that fail. Within a cell, failure depends on the content of the patch, which no mask statistic sees. A cross-validated logistic model of the three statistics is well calibrated, with an expected calibration error of at most \buEceMax, and the supplement gives its reliability by bin. Its AUROC, \buLogitAurocLow\ and \buLogitAurocHigh, is that of the best single statistic to two decimals: combining and calibrating the statistics adds no discrimination.
+
+\begin{table*}[!t]
+\centering
+\caption{Mask statistics as predictors of reconstruction failure: AUROC pooled over cells, per family, and the median within cells; the decision of the pre-specified rule.}
+\label{tab:bu}
+\footnotesize
+% BEGIN AUTO BU
+\begin{tabular}{@{}l*{6}{r}@{}}
+\toprule
+ & & \multicolumn{4}{c}{By family} & \\
+\cmidrule(lr){3-6}
+Predictor & Pooled & CF1 & CF2 & CF3 & CF4 & Within (median) \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Outcome: CSFR hole PSNR below 20\,dB}} \\
+Isolated-missing fraction (Bounded-Unknown) & 0.74 & 0.57 & 0.59 & 0.67 & 0.67 & 0.50 \\
+Mean distance to an observed pixel & 0.74 & 0.57 & 0.59 & 0.67 & 0.67 & 0.50 \\
+Hole fraction & 0.62 & 0.57 & 0.59 & 0.67 & 0.67 & 0.50 \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Outcome: CSFR hole PSNR below 25\,dB}} \\
+Isolated-missing fraction (Bounded-Unknown) & 0.72 & 0.58 & 0.60 & 0.71 & 0.69 & 0.50 \\
+Mean distance to an observed pixel & 0.72 & 0.58 & 0.60 & 0.71 & 0.69 & 0.50 \\
+Hole fraction & 0.63 & 0.58 & 0.61 & 0.71 & 0.69 & 0.50 \\
+\midrule
+\multicolumn{7}{@{}l}{\footnotesize Below 20\,dB: best predictor mean distance to an observed pixel; 0\% of 40 cells above the within-cell minimum; reported as a diagnostic.} \\
+\multicolumn{7}{@{}l}{\footnotesize Below 25\,dB: best predictor mean distance to an observed pixel; 0\% of 40 cells above the within-cell minimum; reported as a diagnostic.} \\
+\bottomrule
+\end{tabular}
+% END AUTO BU
+\end{table*}
+
+%%======================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{What an Algorithm Can and Cannot Establish}
+\label{sec:discussion:admissibility}
+
+Admissibility is a determination made by a court, under a particular jurisdiction's rules, about a particular item of evidence in a particular case. An algorithm cannot possess this property, and no result in this paper claims that CSFR outputs are admissible. The reliability factors enumerated in \emph{Daubert}~\cite{daubert1993}, such as a known error rate, testability, peer review, and governing standards, describe the questions a court may ask. What a method can do is make those questions answerable.
+
+On that narrower claim, CSFR makes four things checkable. The released output reproduces the observed pixels exactly. It carries a certificate that bounds its suboptimality relative to the unique minimiser of a stated objective (Section~\ref{sec:framework:solver}). The reconstruction is then a function of the evidence and the objective, and an iteration budget or a stopping heuristic does not change it. A re-run on another machine reaches the same minimiser to the measured accuracy. It can carry a sensitivity record whose agreement with re-solved problems has been measured (Section~\ref{sec:results:fidelity}). And the error of the method is measured on several corpora, with intervals that respect their clustering (Section~\ref{sec:results}). Each of these is a precondition for scrutiny, not a substitute for it. None of them determines admissibility or semantic correctness, and acceptance in the relevant scientific community is, for a method introduced in this paper, not yet established.
+
+Generative inpainters occupy a different position on the same axes. For a sample from a learned prior, no closed-form statement of how the output depends on the input is generally available, and reproducibility depends on model weights and sampling state that the examining laboratory may not control or be able to disclose. These are real obstacles to evidential use. They are not obstacles to every forensic use of such tools.
+
+\subsection{Imputed Content in Investigative, Analytical and Evidential Use}
+
+The consequences of imputed content depend on what the reconstruction is used for, and collapsing that distinction overstates the case. Three uses can be separated.
+
+In investigative triage, an examiner may use a visually plausible completion to identify fragments for further review. The output is a pointer, not evidence. Generative inpainting may be suitable if its outputs are labelled as generated and kept separate from the evidence record. In analytical use, a reconstruction can guide interpretation without being tendered, but imputed content may bias the examiner. Disclosure and separation of the source and reconstruction can reduce this risk. In evidential use, imputed content presents a more serious problem. A convincing but invented licence-plate digit changes the record from observation to inference. An opposing expert may then argue that the disputed character came from a training distribution, not from the examined disk. Separation matters for a further reason: downstream image-forensic detectors such as camera-model fingerprinting~\cite{cozzolino2020noiseprint} and forgery localisation~\cite{zhuo2022selfadversarial,wu2022robust} operate on pixel-level statistics that any imputation, learned or classical, alters, so such analyses belong on the source, not on a reconstructed derivative.
+
+CSFR is aimed at analytical and evidential use. It uses no prior learned outside the fragment, but that does not make an imputed pixel correct: a value determined entirely by the observed pixels can still be wrong. The oracle-support diagnostic of Section~\ref{sec:results:oracle} measures, per family, how much of the hole a sparse DCT model could recover from the observed pixels even with the true support known. Where it is low, no method that uses only the fragment can be expected to be accurate, and a record that is accurate as a derivative says nothing about the truth. Source evidence and reconstructed derivatives should therefore be kept separate.
+
+\subsection{What the Certificate and the Record Add}
+
+A record is not unique to CSFR. Linear interpolation has an exact and sparse one that an examiner can read directly: each imputed pixel depends on the few observed pixels of its triangle. Telea and Navier--Stokes inpainting have finite-difference records at the cost of one re-run per observed pixel, and because they work on 8-bit images those records depend on the perturbation chosen (Section~\ref{sec:results:records}). What the convex formulation adds is a record for a global reconstruction. It is dense and signed, as the dependence of a global method is, but it is obtained in closed form at a certified minimiser at the cost of one linear system per row (Section~\ref{sec:results:cost}), and its accuracy is measured against re-solves (Section~\ref{sec:results:fidelity}). Comparable statements about a generative model require interpretability techniques whose own validity is contested~\cite{bhadra2021hallucinations,horsman2024sources}. The study establishes the availability and the measured fidelity of the CSFR record; it does not establish that only this method is traceable.
+
+The certificate matters for a reason the solver comparison makes concrete (Section~\ref{sec:results:solver}). A fixed-budget solver returns whatever iterate its budget reaches, so its output depends on the budget and the step size as well as on the evidence, and a record evaluated there is not the derivative of a defined solution map. On the released DFRWS 2006 patches, the released outputs were \solverGainMin\ to \solverGainMax\,dB below the certified reconstruction in mean hole PSNR under burst and contiguous loss. A four times larger budget closed most of that gap but not all of it, and on the traced cell Adam's own loss was still falling when the released budget stopped it.
+
+\subsection{The Cost of Convexity}
+\label{sec:discussion:convexity}
+
+The design gives up non-convex steps, and the comparison measures what that costs. Under scattered loss block-DCT thresholding, a non-convex iteration, is ahead of CSFR at every level of all three corpora, and on each corpus the deficit shrinks at every step from L1 to L5. The deficit is \qGovCFoneBehindMin\ to \qGovCFoneBehindMax\,dB on the primary corpus, \qDfrwsCFoneBehindMin\ to \qDfrwsCFoneBehindMax\,dB on DFRWS 2006 and \qKodakCFoneBehindMin\ to \qKodakCFoneBehindMax\,dB on Kodak. Part of it is the price of CSFR's own penalties rather than of convexity. At CF1 \ablNoFcScatterBehindLevels\ the arm without the high-frequency penalty is ahead of CSFR by up to \ablNoFcScatterBehindMax\,dB, and the TV-only arm, which is also convex, is ahead at CF1 \ablTvScatterBehindLevels\ (Section~\ref{sec:results:ablation}). Iterated hard thresholding re-selects its support at every threshold, whereas the $\ell_1$ term and the quadratic high-frequency penalty shrink large coefficients as well as small ones. Both arms gain most over CSFR at L1 and less at every step to L5, as does block-DCT thresholding: where few pixels are missing, the observations leave little for the penalties to decide, and shrinking the coefficients mostly adds bias. A non-convex method can be more accurate and can still be run deterministically. It has, however, neither a certificate of optimality nor a differentiable solution map at which a record is defined. That trade is the choice this paper makes, and the tables report its price.
+
+\subsection{Operational Recommendation}
+\label{sec:discussion:recommendations}
+
+A cautious deployment would preserve the source image, store the reconstruction as a separate derivative, attach the certificate, the configuration and the records of the pixels in question, and require human review for any reconstruction offered as evidence. The Bounded-Unknown label describes the corruption but does not identify the reconstructions that fail (Section~\ref{sec:results:bu}), so it cannot replace that review. An output flagged as not converged is not the minimiser and should not be treated as one. The mask should mark a doubtful pixel missing. An observed pixel wrongly marked missing costs little, and a lost pixel wrongly marked observed is kept as evidence and can spoil the whole hole (Section~\ref{sec:results:maskerr}). In both downstream tasks, CSFR's reconstructions were read no better than those of the strongest classical method (Section~\ref{sec:results:downstream}): the certificate and the sensitivity record describe how a reconstruction depends on the observed pixels, not whether a recogniser reads it correctly. These findings do not establish that CSFR should replace other methods in operational casework.
+
+\subsection{Adoption Scope and Validation Priorities}
+\label{sec:discussion:scope}
+
+CSFR is not proposed as a replacement for inpainting in general. It is for workflows that require deterministic processing, exact preservation of the observations, a certificate of the computation and an inspectable record of how imputed pixels depend on observed ones, and that can accept its measured accuracy. Where accuracy matters more than a checkable computation, as in investigative triage, the more accurate methods of Section~\ref{sec:results:quality} may be preferable, provided their outputs are labelled as reconstructions and kept apart from the source evidence.
+
+The measurements show where CSFR's accuracy is closest to the best available. Under scattered loss it is not: block-DCT thresholding is ahead at every level of every corpus (Section~\ref{sec:discussion:convexity}). Under burst loss LaMa is ahead of CSFR at every level on the primary corpus and on DFRWS 2006. Under contiguous loss on DFRWS 2006 and Kodak, CSFR is first at some levels and elsewhere at most \qDfrwsCFthreeBehindMax\,dB behind the strongest method (Section~\ref{sec:results:external}). On the document pages of the primary corpus, CSFR is ahead of the strongest method at every contiguous-loss level on the patches that no method reconstructs exactly, and it has the higher mean in most source images. Its mean deficit there comes from holes over blank page, which copying, thresholding and diffusion reproduce exactly and which CSFR fills slightly dark (Section~\ref{sec:results:quality}). Of the regimes measured, contiguous loss with an audit requirement is where CSFR is best suited. On documents, an examiner should expect blank regions to be filled close to the page value, though not exactly at it.
+
+A unique minimiser and a certificate are also available for CSFR's TV-only arm, which is the same problem with the DCT and high-frequency weights at zero: Proposition~\ref{prop:unique} covers it, and it runs under the same stopping rule. It converges more slowly: its median iteration count reaches \convTvItersMax\ in a cell of the primary corpus, against at most \convGovItersMax\ for CSFR, and \convArmNCapped\ of its \convTvNSolves\ patch-solves there reached the iteration cap before the certificate (Section~\ref{sec:results:quality}). It has the higher mean hole PSNR in \ablTvNBehind\ of the 20 primary-corpus cells. It leads under burst and contiguous loss through the flat holes it reproduces exactly and under light scattered loss on most patches as well, while CSFR is ahead of it on the other holes and in the median under burst and contiguous loss (Section~\ref{sec:results:ablation}). The weights of CSFR were fixed before the evaluation and are not retuned here. A deployment on document images could reasonably prefer the TV-only setting; choosing the weights for a type of content, with the same properties, is left to future work.
+
+The auditability claim is narrower than a claim of operational benefit. The fidelity of the record is measured across perturbation sizes and at two re-solve tolerances; whether examiners decide better when given it has not been studied. Direct comparison with SHAP, saliency methods and influence functions also remains open. Those methods were developed to explain predictive models. The record is the derivative of a reconstruction with respect to its observations. Uncertainty quantification for learned reconstruction~\cite{edupuganti2021uncertainty,narnhofer2022bayesian,ekmekci2022uncertainty} addresses a related but distinct question, the dispersion of outputs under a learned prior, and offers protocols that future comparisons could adapt. Such comparisons should evaluate repeatability, faithfulness to controlled perturbations and examiner usefulness, beyond visual similarity.
+
+%%======================================================================
+\section{Scope and Limitations}
+\label{sec:limits}
+
+This section gathers the limits of what the evidence supports. Elsewhere, each limit is stated only where it applies.
+
+\begin{enumerate}
+  \item \textbf{Domain.} CSFR reconstructs decoded pixel arrays given a mask. It does not locate, order or decode fragments, repair the encoded bitstream or re-encode a file. The byte-corruption experiment shows how CSFR behaves behind a standard decoder (Section~\ref{sec:results:jpeg}). It reconstructs the luma of the damaged decodes, so colour shifts in a damaged decode are not measured. Storage-level fragmentation across non-contiguous clusters, progressive JPEGs and formats other than JPEG are untested.
+  \item \textbf{Masks.} The quantitative comparison uses synthetic masks in four families. Real damage can mix the families, and a mask supplied by a carver or decoder is imperfect. Section~\ref{sec:results:maskerr} measures the effect of mask errors, but only for the error types simulated there, with a wrongly observed pixel carrying the value~0.
+  \item \textbf{Corpora.} The evaluation covers documents, a forensic disk image, photographs, full-resolution colour images and byte-corrupted JPEGs. Medical, satellite, low-light surveillance and screen-capture content are not measured. DFRWS 2006 is concentrated in few source images, so its results carry cluster-aware intervals and are secondary to those of the primary corpus.
+  \item \textbf{One objective, fixed constants.} One objective is evaluated, with fixed weights and a smoothing of $\varepsilon = \csfrEps$ grey level, unchanged across corpora. Other weights would change the reconstructions, the records and possibly the ranking. Tuning per corpus was deliberately avoided, because a reconstruction whose parameters depend on the evidence is harder to defend. Because of the smoothing, the record is the derivative of the smoothed problem, and its fidelity is measured against that problem.
+  \item \textbf{Accuracy.} Accuracy is reported as measured (Section~\ref{sec:results}). CSFR is not the most accurate method in every regime, and the paper does not claim that it is. It is offered for workflows that value the certificate and the record, at the measured cost.
+  \item \textbf{Baselines.} The classical methods run at the fixed settings of Section~\ref{sec:experiments:methods}, taken from the published method, the library default or the released baseline, and tuning them per family could move the gaps in either direction. The shift-map implementation is not a function of its input, and its results carry the run-to-run variation reported in Section~\ref{sec:protocol}. LaMa is used off the shelf; a learned method fine-tuned on forensic content was not evaluated.
+  \item \textbf{The record.} The record is a first-order statement about the solution map. Its fidelity is measured for perturbations from \recDeltaMin\ to \recDeltaMax\ grey levels (Section~\ref{sec:results:fidelity}). Larger changes in the evidence can change the reconstruction non-linearly. Whether examiners decide better when given the record has not been studied.
+  \item \textbf{Downstream tasks.} Digit classification and OCR on document text lines are evaluated; other recognition tasks are not.
+  \item \textbf{Cost.} CSFR solves an optimisation problem per image and a linear system per record query. It is a tool for offline analysis, not for real-time triage (Section~\ref{sec:results:cost}).
+  \item \textbf{Admissibility.} Whether a reconstruction is admissible is for a court to determine under its own rules. The certificate and the record make questions about the method answerable; they do not answer them.
+\end{enumerate}
+
+%%======================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+Forensic reconstruction needs a clear line between observed and imputed pixels, processing that can be repeated, and explicit limits on what the output shows. CSFR draws that line in the decoded pixel domain. It computes the unique minimiser of a stated convex objective, with the observations and the 8-bit range as hard constraints, certifies each converged output by a Frank--Wolfe gap, and attaches a sensitivity record, the derivative of the solution map, whose accuracy is measured against re-solves.
+
+The evaluation reports accuracy as measured, against \methodsTotal\ methods under one harness, with intervals that resample source images. Block-DCT thresholding, a non-convex iteration, is more accurate than CSFR under scattered loss at every level of all three corpora, and LaMa under burst loss on the primary corpus and on DFRWS 2006. Under contiguous loss on document pages, CSFR is behind the strongest method in the mean, a deficit carried by blank regions that other methods reproduce exactly, and ahead of it on the other patches at every level. On DFRWS 2006 and Kodak it is first at some contiguous-loss levels and elsewhere at most \qDfrwsCFthreeBehindMax\,dB behind. Under burst and contiguous loss, a lost pixel wrongly marked observed costs far more than an observed pixel wrongly marked missing. In byte-corrupted JPEG files, with masks built from the decoder's output or from the corruption offset, CSFR minus the strongest classical method lies between \jpegImpClassMin\ and \jpegImpClassMax\,dB, a difference significant only under truncation. After a flipped byte, the decoder's mask covers \jpegDecFlipCover\% of the loss. In digit classification and OCR, CSFR's reconstructions are read no better than those of the strongest classical method. The record meets its fidelity criterion for \recSrfPooled\% of \recNQueries\ queries, and every failure is next to the hole. CSFR takes \benchCsfrMsMin\ to \benchCsfrMsMax\,ms per patch, and one record row \benchRecMsMin\ to \benchRecMsMax\,ms.
+
+These measurements answer the question of Section~\ref{sec:intro}. A reconstruction can carry a certificate and a sensitivity record of measured fidelity. What this costs in accuracy depends on the loss regime. Under scattered loss on the primary corpus, CSFR is \qGovCFoneBehindMin\ to \qGovCFoneBehindMax\,dB behind block-DCT thresholding. Under contiguous loss, it is ahead of the strongest method on the patches that no method reconstructs exactly. The evidence supports CSFR where a checkable computation is required and its measured accuracy is acceptable. It does not support CSFR as a general replacement for the more accurate methods. The certificate and the record make the computation, and its dependence on the evidence, open to inspection. They do not establish that a reconstruction is semantically correct, and the method does not recover files at the byte level. Storage-level fragment alignment, a comparison of the record with attribution methods under controlled perturbations, and a study of how examiners use the record remain open. The solver, the analyses and the result files behind every table are released with the paper.
+
+%%======================================================================
+\section*{Acknowledgements}
+\ifanonymous\else
+The authors thank the maintainers of the DFRWS 2006 challenge corpus, the GovDocs1 corpus~\cite{garfinkel2009bringing}, the Nick Mikus DFTT carving images~\cite{mikus2005evaluation}, the Kodak image set and the SVHN dataset. The PyTorch, NumPy, SciPy, scikit-image, scikit-learn and OpenCV projects, on which the released implementation depends, and the LaMa and EasyOCR projects, which the evaluation uses, are gratefully acknowledged.
+
+\fi
+\textbf{Use of AI tools.} Claude (Anthropic), accessed through the Claude Code tool, was used under the authors' direction to draft and revise the text of all sections of this manuscript and to write and revise the released analysis, figure-generation and test scripts. The authors reviewed every output and take full responsibility for the content, results and claims of the paper.
+
+%%======================================================================
+\section*{Ethics Statement}
+This study uses only publicly released research corpora: the DFRWS 2006 forensic challenge image, the GovDocs1 document corpus, the Nick Mikus DFTT carving test images, the Kodak image set and the SVHN digit dataset. No personal data were collected and no human participants were involved. Illustrative references to license-plate or CCTV imagery are hypothetical deployment scenarios, not experiments performed.
+
+\section*{Declaration of Competing Interest}
+The authors declare no competing financial interests or personal relationships that could have appeared to influence the work reported in this paper.
+
+\section*{Funding}
+This research received no specific grant from any funding agency in the public, commercial, or not-for-profit sectors.
+
+\section*{CRediT Author Statement}
+\ifanonymous
+\textbf{Author 1:} Conceptualisation, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review and editing.
+\textbf{Author 2:} Conceptualisation, Methodology, Supervision, Validation, Writing -- review and editing.
+\textbf{Author 3:} Supervision, Writing -- review and editing.
+\textbf{Author 4:} Supervision, Writing -- review and editing.
+\textbf{Author 5:} Supervision, Writing -- review and editing.
+\else
+\textbf{Benjamin Tei Partey:} Conceptualisation, Methodology, Software, Validation, Formal analysis, Investigation, Data curation, Writing -- original draft, Writing -- review and editing.
+\textbf{Yaw Osei Adjei:} Conceptualisation, Methodology, Supervision, Validation, Writing -- review and editing.
+\textbf{Kwabena Owusu-Agyemang:} Supervision, Writing -- review and editing.
+\textbf{Gaddafi Abdul-Salaam:} Supervision, Writing -- review and editing.
+\textbf{Eric Okpoti:} Supervision, Writing -- review and editing.
+\fi
+
+\section*{Code and Data Availability}
+The complete reproducibility package is released at \url{\repourl}.
+\begin{itemize}
+  \item \textbf{Method.} The objective and the solver (\texttt{src/\allowbreak csfr\allowbreak\_objective.py}, \texttt{src/\allowbreak csfr\allowbreak\_solver.py}), the sensitivity record (\texttt{src/\allowbreak sensitivity.py}) and the comparison records (\texttt{src/\allowbreak baseline\allowbreak\_jacobians.py}).
+  \item \textbf{Comparison methods and measures.} The classical methods (\texttt{src/\allowbreak baselines.py}), the LaMa wrapper (\texttt{src/\allowbreak generative\allowbreak\_inpainter.py}), the masks (\texttt{src/\allowbreak masks.py}), the metrics (\texttt{src/\allowbreak quality.py}) and the fixed-budget solver of the comparison arm (\texttt{src/\allowbreak csfr\allowbreak\_reconstruct\allowbreak\_2d.py}).
+  \item \textbf{Experiments.} The sweep harness (\texttt{scripts/\allowbreak run\allowbreak\_sweep\allowbreak\_v2.py}) and one script per further experiment: \texttt{calibrate\allowbreak\_solver.py}, \texttt{run\allowbreak\_solver\allowbreak\_comparison.py}, \texttt{run\allowbreak\_sensitivity\allowbreak\_fidelity.py}, \texttt{run\allowbreak\_oracle\allowbreak\_diagnostic.py}, \texttt{run\allowbreak\_jpeg\allowbreak\_corruption.py}, \texttt{run\allowbreak\_mask\allowbreak\_robustness.py}, \texttt{run\allowbreak\_fullres.py}, \texttt{run\allowbreak\_bench\allowbreak\_v2.py}, \texttt{run\allowbreak\_downstream.py}, \texttt{run\allowbreak\_ocr\allowbreak\_task.py}, \texttt{run\allowbreak\_bu\allowbreak\_evaluation.py} and \texttt{run\allowbreak\_lama\allowbreak\_cells.py}, all under \texttt{scripts/}. \texttt{scripts/\allowbreak run\allowbreak\_round2\allowbreak\_campaign.sh} runs them in order, and \texttt{configs/} holds their configurations.
+  \item \textbf{Statistics.} \texttt{scripts/\allowbreak run\allowbreak\_stats\allowbreak\_v2.py}, which writes its analysis plan before any statistic, and \texttt{scripts/\allowbreak run\allowbreak\_downstream\allowbreak\_stats\allowbreak\_v2.py}.
+  \item \textbf{Data.} The patch corpora, with per-patch source-image labels and extraction manifests, are in \texttt{data/} (\texttt{scripts/\allowbreak extract\allowbreak\_patches.py}). The JPEG source files are fetched by \texttt{scripts/\allowbreak fetch\allowbreak\_corpora.py}, and the released manifest records the SHA-256 of each.
+  \item \textbf{Results.} The per-patch metrics and certificates of the sweeps, the statistics and the summary files of every other experiment are in \texttt{results/}; the reconstructed arrays are regenerated by the experiment scripts. The \texttt{run\allowbreak\_metadata.json} of each patch sweep records the environment that produced it and the SHA-256 of the corpus it consumed (Section~\ref{sec:protocol}); pinned dependency versions are in \texttt{requirements.txt}.
+\end{itemize}
+A single command, \texttt{bash scripts/\allowbreak verify.sh}, runs the test suite, regenerates every number and table in this paper and its supplement from the released result files, and rebuilds both documents. It exits non-zero on any failing test, undefined reference, table that has drifted from its source or result still pending. The repository will be archived to Zenodo with a version DOI on acceptance.
+
+%%======================================================================
+\bibliographystyle{elsarticle-num}
+\bibliography{paper2_reconstruction}
+
+\end{document}
