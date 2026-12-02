@@ -1,0 +1,27 @@
+# Main environment of the released results: Windows 11, 8 cores, CPU only,
+# Python 3.14.6. It runs the solver, the classical methods, every analysis,
+# table and figure, and the test suite. The sweeps record the versions they ran
+# under in results/sweep_v2_*/run_metadata.json.
+#
+# LaMa and EasyOCR run in their own environments (scripts/setup_lama_venv.sh,
+# scripts/setup_ocr_venv.sh). Two artefacts come from the first version of the
+# study on Linux with an NVIDIA T4 (python 3.12.13, torch 2.10.0+cu128): the
+# outputs of the fixed-budget Adam arm and the CNN classifier, as
+# results/csfr_sweep_2d_v2/run_metadata.json and results/downstream/environment.json
+# record.
+numpy==2.5.1
+scipy==1.17.1
+torch==2.13.0
+scikit-image==0.26.0
+scikit-learn==1.9.0
+threadpoolctl==3.6.0
+opencv-contrib-python-headless==5.0.0.93
+matplotlib==3.11.0
+Pillow==12.3.0
+PyYAML==6.0.3
+psutil==7.2.2
+pymupdf==1.28.2
+pytest==9.1.1
+# the venue builds (scripts/build_ieee_docx.py, scripts/build_highlighted.py)
+python-docx==1.2.0
+pypdf==6.14.2

@@ -1,0 +1,150 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# checkpoints and large intermediate arrays (regenerate from patches + config)
+*.pt
+*.npy
+*.npz
+*.bin
+# but keep every input corpus, cluster label, and manifest under data/
+!data/*.npy
+# small frozen digit CNN for the downstream utility experiment (Task 1a)
+!results/downstream/classifier.pt
+# SVHN / MNIST raw downloads — re-fetch via src/downstream.py; do not commit
+data/svhn/*.mat
+data/svhn/*.part
+data/mnist/*.gz
+data/mnist/*.ubyte
+
+# Logs & temp
+logs/
+tmp_smoke/
+*.log
+
+# Environment
+.env
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# LaTeX aux
+*.aux
+*.bbl
+*.blg
+*.spl
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Internal review material — never publish
+*.docx
+REVIEW_AND_ACTION_PLAN.md
+_comments_extract.md
+COMMIT_PLAN.md
+
+# debug scratch renders (not part of the manuscript)
+paper/_chk*.png
+
+# internal planning notes (not part of the reproducibility package)
+tasks/
+
+# junk from a broken git dir, and an internal status note
+.git_broken_*/
+IMPLEMENTATION_STATUS_LAMA.md
+# an exploratory matched-compute sweep that was never completed or used
+results/csfr_sweep_2d_t2400/
+# a benchmark repeat run while the machine was busy; the paper uses bench_v2
+results/bench_v2_run2_disturbed/
+
+# transfer archives from the gpu runs (results themselves are committed lean)
+*.tar.gz
+# submission-named pdf copies; scripts/verify.sh regenerates them from the build
+paper/CSFR_manuscript.pdf
+paper/CSFR_supplementary.pdf
+
+# staged submission package: every file in it is rebuilt from the repository,
+# and the cover letter names the authors
+submission/
+/submission.zip
+
+# ieee access class and its bundled commercial fonts, downloaded from the
+# journal's author page. scripts/build_ieee.py falls back to ieeetran when
+# absent, so the gate stays green without them.
+paper/ieeeaccess/
+paper/paper2_ieeeaccess.tex
+paper/paper2_ieeeaccess.pdf
+paper/paper2_ieeeaccess.docx
+paper/paper2_ieeeaccess_highlighted.*
+paper/.docx_build/
+
+# round-2 additions
+.venv-lama/
+.venv-ocr/
+data/kodak/*.png
+data/jpeg_corruption/src/*
+data/ocr/*
+
+# per-case and per-image records of the round-2 experiments: the campaign
+# regenerates them, and the files the tables and figures read are released
+results/downstream_v2/cnn/*
+results/downstream_v2/resnet/*
+results/downstream_v2/cases/
+results/mask_robustness/cases/
+results/fullres/cases/
+results/ocr/cases/
+results/jpeg_corruption/cases/**/*.json
+!results/jpeg_corruption/cases/govdocs_002_*_r0/oracle/metrics.json
+results/**/*.gz
+
+# released despite the patterns above, because scripts/verify.sh reads them: the
+# per-patch metrics of the three sweeps, the arrays the record figures and the
+# JPEG figure are drawn from, the frozen residual network, the environment
+# records of the two downstream runs, the OCR line manifest
+# and the one source JPEG of the figure. Every other array regenerates from the
+# campaign (scripts/run_round2_campaign.sh).
+!results/sweep_v2_*/*/seed*/per_patch_*.npz
+!results/sweep_v2_govdocs1/CF2_L3/seed0/mask.npy
+!results/sweep_v2_govdocs1/CF2_L3/seed0/y.npy
+!results/sweep_v2_govdocs1/CF2_L3/seed0/x_hat_csfr.npy
+!results/sweep_v2_govdocs1/CF3_L5/seed0/mask.npy
+!results/sweep_v2_govdocs1/CF3_L5/seed0/y.npy
+!results/sweep_v2_govdocs1/CF3_L5/seed0/x_hat_csfr.npy
+!results/jpeg_corruption/cases/govdocs_002_*_r0/clean.npy
+!results/jpeg_corruption/cases/govdocs_002_*_r0/*/mask.npy
+!results/jpeg_corruption/cases/govdocs_002_*_r0/*/y.npy
+!results/jpeg_corruption/cases/govdocs_002_*_r0/oracle/x_hat_csfr.npy
+!results/jpeg_corruption/cases/govdocs_002_*_r0/oracle/x_hat_lama.npy
+!results/downstream_v2/classifier_resnet.pt
+!results/downstream_v2/cnn/environment.json
+!results/downstream_v2/resnet/environment.json
+!data/ocr/manifest.json
+!data/jpeg_corruption/src/govdocs_002.jpg
+
+# detached campaign: live process id and the copy of the campaign script it runs
+results/campaign.pid
+results/campaign_snapshot.sh
+
+# per-unit checkpoints of resumable runs (src/checkpoint.py); the assembled CSVs are the results
+results/**/units/
+results/**/.partial_*
