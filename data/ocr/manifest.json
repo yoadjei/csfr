@@ -1,0 +1,879 @@
+{
+  "selection": {
+    "conf_min": 0.8,
+    "height_px": [
+      24,
+      80
+    ],
+    "per_document_max": 3,
+    "target": 300,
+    "crop": [
+      64,
+      256
+    ],
+    "reference": "EasyOCR recognition of the clean crop"
+  },
+  "environment": {
+    "gpu": false,
+    "easyocr": "1.7.2",
+    "torch": "2.15.0+cpu",
+    "python": "3.14.6",
+    "platform": "Windows-11-10.0.26300-SP0"
+  },
+  "crops": [
+    {
+      "crop": 0,
+      "file": "govdocs_003.jpg",
+      "box_rows": [
+        323,
+        371
+      ],
+      "box_cols": [
+        5,
+        19
+      ],
+      "detection_conf": 0.8008458394820686,
+      "reference": "1"
+    },
+    {
+      "crop": 1,
+      "file": "govdocs_005.jpg",
+      "box_rows": [
+        151,
+        175
+      ],
+      "box_cols": [
+        7,
+        19
+      ],
+      "detection_conf": 0.8792589958716803,
+      "reference": "8"
+    },
+    {
+      "crop": 2,
+      "file": "govdocs_006.jpg",
+      "box_rows": [
+        356,
+        388
+      ],
+      "box_cols": [
+        412,
+        454
+      ],
+      "detection_conf": 0.9951845959711688,
+      "reference": "20"
+    },
+    {
+      "crop": 3,
+      "file": "govdocs_013.jpg",
+      "box_rows": [
+        84,
+        108
+      ],
+      "box_cols": [
+        176,
+        326
+      ],
+      "detection_conf": 0.9999018390050677,
+      "reference": "(Per Brother)"
+    },
+    {
+      "crop": 4,
+      "file": "govdocs_013.jpg",
+      "box_rows": [
+        13,
+        57
+      ],
+      "box_cols": [
+        123,
+        381
+      ],
+      "detection_conf": 0.996602107779636,
+      "reference": "REWARD"
+    },
+    {
+      "crop": 5,
+      "file": "govdocs_013.jpg",
+      "box_rows": [
+        367,
+        411
+      ],
+      "box_cols": [
+        127,
+        383
+      ],
+      "detection_conf": 0.9752483890575117,
+      "reference": "REWARD"
+    },
+    {
+      "crop": 6,
+      "file": "govdocs_014.jpg",
+      "box_rows": [
+        75,
+        102
+      ],
+      "box_cols": [
+        158,
+        342
+      ],
+      "detection_conf": 0.9982396426071286,
+      "reference": "(Cada Hermano)"
+    },
+    {
+      "crop": 7,
+      "file": "govdocs_014.jpg",
+      "box_rows": [
+        218,
+        248
+      ],
+      "box_cols": [
+        137,
+        367
+      ],
+      "detection_conf": 0.9900754541484333,
+      "reference": "1.800.720.7775"
+    },
+    {
+      "crop": 8,
+      "file": "govdocs_014.jpg",
+      "box_rows": [
+        350,
+        386
+      ],
+      "box_cols": [
+        103,
+        398
+      ],
+      "detection_conf": 0.9798362573464955,
+      "reference": "RECOMPENSA"
+    },
+    {
+      "crop": 9,
+      "file": "govdocs_024.jpg",
+      "box_rows": [
+        116,
+        142
+      ],
+      "box_cols": [
+        256,
+        326
+      ],
+      "detection_conf": 0.9217953736763552,
+      "reference": "TRACE"
+    },
+    {
+      "crop": 10,
+      "file": "govdocs_029.jpg",
+      "box_rows": [
+        3,
+        34
+      ],
+      "box_cols": [
+        19,
+        210
+      ],
+      "detection_conf": 0.9527084816279748,
+      "reference": "Moving forward"
+    },
+    {
+      "crop": 11,
+      "file": "govdocs_039.jpg",
+      "box_rows": [
+        151,
+        203
+      ],
+      "box_cols": [
+        5,
+        21
+      ],
+      "detection_conf": 0.9321506516761389,
+      "reference": "L"
+    },
+    {
+      "crop": 12,
+      "file": "govdocs_043.jpg",
+      "box_rows": [
+        29,
+        54
+      ],
+      "box_cols": [
+        20,
+        442
+      ],
+      "detection_conf": 0.9453855960506912,
+      "reference": "Kaw\"MHue Pwwh KubhaM"
+    },
+    {
+      "crop": 13,
+      "file": "govdocs_044.jpg",
+      "box_rows": [
+        201,
+        237
+      ],
+      "box_cols": [
+        9,
+        23
+      ],
+      "detection_conf": 0.979867420787631,
+      "reference": "8"
+    },
+    {
+      "crop": 14,
+      "file": "govdocs_044.jpg",
+      "box_rows": [
+        391,
+        437
+      ],
+      "box_cols": [
+        487,
+        503
+      ],
+      "detection_conf": 0.8298673769591147,
+      "reference": "{"
+    },
+    {
+      "crop": 15,
+      "file": "govdocs_046.jpg",
+      "box_rows": [
+        405,
+        453
+      ],
+      "box_cols": [
+        341,
+        355
+      ],
+      "detection_conf": 0.905308011038958,
+      "reference": "8"
+    },
+    {
+      "crop": 16,
+      "file": "govdocs_046.jpg",
+      "box_rows": [
+        405,
+        451
+      ],
+      "box_cols": [
+        71,
+        85
+      ],
+      "detection_conf": 0.8377793486955767,
+      "reference": "{"
+    },
+    {
+      "crop": 17,
+      "file": "govdocs_046.jpg",
+      "box_rows": [
+        405,
+        453
+      ],
+      "box_cols": [
+        609,
+        625
+      ],
+      "detection_conf": 0.8142479082426348,
+      "reference": "8"
+    },
+    {
+      "crop": 18,
+      "file": "govdocs_047.jpg",
+      "box_rows": [
+        199,
+        245
+      ],
+      "box_cols": [
+        9,
+        23
+      ],
+      "detection_conf": 0.9038483681182505,
+      "reference": "8"
+    },
+    {
+      "crop": 19,
+      "file": "govdocs_048.jpg",
+      "box_rows": [
+        472,
+        497
+      ],
+      "box_cols": [
+        93,
+        216
+      ],
+      "detection_conf": 0.9749971213175128,
+      "reference": "thumbnail-bygroup"
+    },
+    {
+      "crop": 20,
+      "file": "govdocs_049.jpg",
+      "box_rows": [
+        405,
+        453
+      ],
+      "box_cols": [
+        341,
+        355
+      ],
+      "detection_conf": 0.905308011038958,
+      "reference": "8"
+    },
+    {
+      "crop": 21,
+      "file": "govdocs_049.jpg",
+      "box_rows": [
+        405,
+        451
+      ],
+      "box_cols": [
+        71,
+        85
+      ],
+      "detection_conf": 0.8377793486955767,
+      "reference": "{"
+    },
+    {
+      "crop": 22,
+      "file": "govdocs_049.jpg",
+      "box_rows": [
+        405,
+        453
+      ],
+      "box_cols": [
+        609,
+        625
+      ],
+      "detection_conf": 0.8142479082426348,
+      "reference": "8"
+    },
+    {
+      "crop": 23,
+      "file": "govdocs_050.jpg",
+      "box_rows": [
+        195,
+        239
+      ],
+      "box_cols": [
+        7,
+        23
+      ],
+      "detection_conf": 0.9535180934426677,
+      "reference": "8"
+    },
+    {
+      "crop": 24,
+      "file": "govdocs_050.jpg",
+      "box_rows": [
+        377,
+        425
+      ],
+      "box_cols": [
+        699,
+        715
+      ],
+      "detection_conf": 0.8051282589758699,
+      "reference": "8"
+    },
+    {
+      "crop": 25,
+      "file": "govdocs_051.jpg",
+      "box_rows": [
+        207,
+        239
+      ],
+      "box_cols": [
+        9,
+        23
+      ],
+      "detection_conf": 0.8030929289066222,
+      "reference": "2"
+    },
+    {
+      "crop": 26,
+      "file": "govdocs_052.jpg",
+      "box_rows": [
+        199,
+        245
+      ],
+      "box_cols": [
+        9,
+        23
+      ],
+      "detection_conf": 0.9038483681182505,
+      "reference": "8"
+    },
+    {
+      "crop": 27,
+      "file": "govdocs_053.jpg",
+      "box_rows": [
+        405,
+        453
+      ],
+      "box_cols": [
+        699,
+        715
+      ],
+      "detection_conf": 0.9699204616186421,
+      "reference": "8"
+    },
+    {
+      "crop": 28,
+      "file": "govdocs_053.jpg",
+      "box_rows": [
+        215,
+        247
+      ],
+      "box_cols": [
+        7,
+        23
+      ],
+      "detection_conf": 0.8969467831275892,
+      "reference": "2"
+    },
+    {
+      "crop": 29,
+      "file": "govdocs_054.jpg",
+      "box_rows": [
+        405,
+        453
+      ],
+      "box_cols": [
+        699,
+        715
+      ],
+      "detection_conf": 0.9699204616186421,
+      "reference": "8"
+    },
+    {
+      "crop": 30,
+      "file": "govdocs_056.jpg",
+      "box_rows": [
+        8,
+        40
+      ],
+      "box_cols": [
+        28,
+        558
+      ],
+      "detection_conf": 0.9757758384825697,
+      "reference": "HabFhxHhx wsuuh Gubh"
+    },
+    {
+      "crop": 31,
+      "file": "govdocs_064.jpg",
+      "box_rows": [
+        34,
+        58
+      ],
+      "box_cols": [
+        48,
+        276
+      ],
+      "detection_conf": 0.9586206497218337,
+      "reference": "MU WH HHMHA SEMH"
+    },
+    {
+      "crop": 32,
+      "file": "govdocs_065.jpg",
+      "box_rows": [
+        463,
+        499
+      ],
+      "box_cols": [
+        59,
+        97
+      ],
+      "detection_conf": 0.9999990727694587,
+      "reference": "24"
+    },
+    {
+      "crop": 33,
+      "file": "govdocs_065.jpg",
+      "box_rows": [
+        170,
+        210
+      ],
+      "box_cols": [
+        54,
+        78
+      ],
+      "detection_conf": 0.9999980926522767,
+      "reference": "8"
+    },
+    {
+      "crop": 34,
+      "file": "govdocs_065.jpg",
+      "box_rows": [
+        252,
+        288
+      ],
+      "box_cols": [
+        54,
+        86
+      ],
+      "detection_conf": 0.9999964596665606,
+      "reference": "12"
+    },
+    {
+      "crop": 35,
+      "file": "govdocs_067.jpg",
+      "box_rows": [
+        602,
+        626
+      ],
+      "box_cols": [
+        85,
+        184
+      ],
+      "detection_conf": 0.9984398136079419,
+      "reference": "government"
+    },
+    {
+      "crop": 36,
+      "file": "govdocs_067.jpg",
+      "box_rows": [
+        30,
+        69
+      ],
+      "box_cols": [
+        343,
+        735
+      ],
+      "detection_conf": 0.9948224752864704,
+      "reference": "thc Suace Sutke Chalenger Actden"
+    },
+    {
+      "crop": 37,
+      "file": "govdocs_067.jpg",
+      "box_rows": [
+        35,
+        62
+      ],
+      "box_cols": [
+        14,
+        310
+      ],
+      "detection_conf": 0.9918560741678351,
+      "reference": "(he Ptesdenkal Commiswon"
+    },
+    {
+      "crop": 38,
+      "file": "govdocs_072.jpg",
+      "box_rows": [
+        201,
+        235
+      ],
+      "box_cols": [
+        17,
+        31
+      ],
+      "detection_conf": 0.8147511952706878,
+      "reference": "1"
+    },
+    {
+      "crop": 39,
+      "file": "govdocs_077.jpg",
+      "box_rows": [
+        53,
+        78
+      ],
+      "box_cols": [
+        451,
+        572
+      ],
+      "detection_conf": 0.9861517798915037,
+      "reference": "[Number 29"
+    },
+    {
+      "crop": 40,
+      "file": "govdocs_077.jpg",
+      "box_rows": [
+        778,
+        806
+      ],
+      "box_cols": [
+        174,
+        464
+      ],
+      "detection_conf": 0.9852017730890255,
+      "reference": "BBADIE AND OOMPANZ"
+    },
+    {
+      "crop": 41,
+      "file": "govdocs_077.jpg",
+      "box_rows": [
+        731,
+        775
+      ],
+      "box_cols": [
+        321,
+        369
+      ],
+      "detection_conf": 0.9226975192556671,
+      "reference": "18"
+    },
+    {
+      "crop": 42,
+      "file": "govdocs_078.jpg",
+      "box_rows": [
+        32,
+        56
+      ],
+      "box_cols": [
+        174,
+        302
+      ],
+      "detection_conf": 0.9953669248823802,
+      "reference": "FROM THE"
+    },
+    {
+      "crop": 43,
+      "file": "govdocs_078.jpg",
+      "box_rows": [
+        527,
+        552
+      ],
+      "box_cols": [
+        90,
+        128
+      ],
+      "detection_conf": 0.992004694082232,
+      "reference": "Under"
+    },
+    {
+      "crop": 44,
+      "file": "govdocs_078.jpg",
+      "box_rows": [
+        529,
+        553
+      ],
+      "box_cols": [
+        134,
+        178
+      ],
+      "detection_conf": 0.940464624395867,
+      "reference": "Panama"
+    },
+    {
+      "crop": 45,
+      "file": "govdocs_079.jpg",
+      "box_rows": [
+        144,
+        168
+      ],
+      "box_cols": [
+        112,
+        136
+      ],
+      "detection_conf": 0.8842790335718419,
+      "reference": "jet"
+    },
+    {
+      "crop": 46,
+      "file": "govdocs_080.jpg",
+      "box_rows": [
+        0,
+        35
+      ],
+      "box_cols": [
+        29,
+        99
+      ],
+      "detection_conf": 0.9992519617080688,
+      "reference": "USGS"
+    },
+    {
+      "crop": 47,
+      "file": "govdocs_085.jpg",
+      "box_rows": [
+        1201,
+        1237
+      ],
+      "box_cols": [
+        205,
+        283
+      ],
+      "detection_conf": 0.999803900718689,
+      "reference": "2000]"
+    },
+    {
+      "crop": 48,
+      "file": "govdocs_085.jpg",
+      "box_rows": [
+        104,
+        142
+      ],
+      "box_cols": [
+        543,
+        747
+      ],
+      "detection_conf": 0.978173410037316,
+      "reference": "Heran;, Editors"
+    },
+    {
+      "crop": 49,
+      "file": "govdocs_085.jpg",
+      "box_rows": [
+        982,
+        1015
+      ],
+      "box_cols": [
+        786,
+        888
+      ],
+      "detection_conf": 0.9757994724633234,
+      "reference": "significant"
+    },
+    {
+      "crop": 50,
+      "file": "govdocs_088.jpg",
+      "box_rows": [
+        100,
+        124
+      ],
+      "box_cols": [
+        58,
+        90
+      ],
+      "detection_conf": 0.9962163829067676,
+      "reference": "74"
+    },
+    {
+      "crop": 51,
+      "file": "govdocs_088.jpg",
+      "box_rows": [
+        124,
+        148
+      ],
+      "box_cols": [
+        52,
+        96
+      ],
+      "detection_conf": 0.9493725532943104,
+      "reference": "B35"
+    },
+    {
+      "crop": 52,
+      "file": "govdocs_088.jpg",
+      "box_rows": [
+        98,
+        122
+      ],
+      "box_cols": [
+        380,
+        454
+      ],
+      "detection_conf": 0.8469450886113224,
+      "reference": "B A U M"
+    },
+    {
+      "crop": 53,
+      "file": "govdocs_095.jpg",
+      "box_rows": [
+        4,
+        30
+      ],
+      "box_cols": [
+        174,
+        216
+      ],
+      "detection_conf": 0.9999406337738037,
+      "reference": "\"Sung"
+    },
+    {
+      "crop": 54,
+      "file": "govdocs_095.jpg",
+      "box_rows": [
+        723,
+        761
+      ],
+      "box_cols": [
+        93,
+        359
+      ],
+      "detection_conf": 0.907552446816939,
+      "reference": "EDW HUTCHISON"
+    },
+    {
+      "crop": 55,
+      "file": "govdocs_096.jpg",
+      "box_rows": [
+        320,
+        344
+      ],
+      "box_cols": [
+        226,
+        376
+      ],
+      "detection_conf": 0.9869880310766916,
+      "reference": "BILLIE BURKE"
+    },
+    {
+      "crop": 56,
+      "file": "govdocs_096.jpg",
+      "box_rows": [
+        532,
+        556
+      ],
+      "box_cols": [
+        218,
+        306
+      ],
+      "detection_conf": 0.985758577012599,
+      "reference": "HAROLD"
+    },
+    {
+      "crop": 57,
+      "file": "govdocs_096.jpg",
+      "box_rows": [
+        294,
+        321
+      ],
+      "box_cols": [
+        299,
+        428
+      ],
+      "detection_conf": 0.9794888376414548,
+      "reference": "JACK HALEY"
+    },
+    {
+      "crop": 58,
+      "file": "govdocs_098.jpg",
+      "box_rows": [
+        41,
+        79
+      ],
+      "box_cols": [
+        81,
+        122
+      ],
+      "detection_conf": 0.9975884685570136,
+      "reference": "4"
+    },
+    {
+      "crop": 59,
+      "file": "govdocs_098.jpg",
+      "box_rows": [
+        136,
+        189
+      ],
+      "box_cols": [
+        167,
+        291
+      ],
+      "detection_conf": 0.9941810194639843,
+      "reference": "LARAN"
+    },
+    {
+      "crop": 60,
+      "file": "govdocs_098.jpg",
+      "box_rows": [
+        140,
+        192
+      ],
+      "box_cols": [
+        283,
+        367
+      ],
+      "detection_conf": 0.9855418801307678,
+      "reference": "BAUM"
+    }
+  ]
+}
