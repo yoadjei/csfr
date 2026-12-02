@@ -1,0 +1,94 @@
+{
+  "file": "govdocs_002.jpg",
+  "repeat": 0,
+  "mask": "oracle",
+  "rows": [
+    {
+      "kind": "truncate",
+      "case": "govdocs_002_truncate_r0",
+      "scan_frac": 0.30994960282559225,
+      "psnr_hole": {
+        "csfr": 12.732164885972072,
+        "lama": 14.417749127513392
+      },
+      "masks": {
+        "oracle": {
+          "false_pos_frac": 0.0,
+          "false_neg_frac": 0.0,
+          "coverage_of_oracle_loss": 1.0,
+          "missing_frac": 0.6958539603960396
+        },
+        "decoder": {
+          "false_pos_frac": 0.0006188118811881188,
+          "false_neg_frac": 0.0,
+          "coverage_of_oracle_loss": 0.9991107158737217,
+          "missing_frac": 0.6952351485148515
+        },
+        "offset": {
+          "false_pos_frac": 0.0,
+          "false_neg_frac": 0.06652227722772278,
+          "coverage_of_oracle_loss": 1.0,
+          "missing_frac": 0.7623762376237624
+        }
+      }
+    },
+    {
+      "kind": "overwrite",
+      "case": "govdocs_002_overwrite_r0",
+      "scan_frac": 0.11003615752956122,
+      "psnr_hole": {
+        "csfr": 19.756011474302714,
+        "lama": 17.648141747672998
+      },
+      "masks": {
+        "oracle": {
+          "false_pos_frac": 0.0,
+          "false_neg_frac": 0.0,
+          "coverage_of_oracle_loss": 1.0,
+          "missing_frac": 0.0343440594059406
+        },
+        "decoder": {
+          "false_pos_frac": 0.012376237623762377,
+          "false_neg_frac": 0.0,
+          "coverage_of_oracle_loss": 0.6396396396396397,
+          "missing_frac": 0.021967821782178217
+        },
+        "offset": {
+          "false_pos_frac": 0.0,
+          "false_neg_frac": 0.9656559405940595,
+          "coverage_of_oracle_loss": 1.0,
+          "missing_frac": 1.0
+        }
+      }
+    },
+    {
+      "kind": "flip",
+      "case": "govdocs_002_flip_r0",
+      "scan_frac": 0.07535843419748432,
+      "psnr_hole": {
+        "csfr": 19.93283651817486,
+        "lama": 18.620687627892348
+      },
+      "masks": {
+        "oracle": {
+          "false_pos_frac": 0.0,
+          "false_neg_frac": 0.0,
+          "coverage_of_oracle_loss": 1.0,
+          "missing_frac": 0.027846534653465347
+        },
+        "decoder": {
+          "false_pos_frac": 0.027846534653465347,
+          "false_neg_frac": 0.0,
+          "coverage_of_oracle_loss": 0.0,
+          "missing_frac": 0.0
+        },
+        "offset": {
+          "false_pos_frac": 0.0,
+          "false_neg_frac": 0.9721534653465347,
+          "coverage_of_oracle_loss": 1.0,
+          "missing_frac": 1.0
+        }
+      }
+    }
+  ]
+}

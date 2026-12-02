@@ -1,0 +1,7 @@
+{
+  "gpu": false,
+  "easyocr": "1.7.2",
+  "torch": "2.15.0+cpu",
+  "python": "3.14.6",
+  "platform": "Windows-11-10.0.26300-SP0"
+}

@@ -1,0 +1,7 @@
+{
+  "n": 64,
+  "mutual_coherence": 0.031231179003205843,
+  "sqrt_N_times_mu": 1.998795456205174,
+  "definition": "max |<e_i, psi_j>| over pixel basis vectors e_i and 2-D DCT-II basis images psi_j",
+  "note": "the same for every mask; the per-mask identifiability is the condition number in oracle.csv"
+}

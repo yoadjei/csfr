@@ -1,0 +1,34 @@
+{
+  "rule": {
+    "pooled_auroc_min": 0.8,
+    "within_cell_auroc_min": 0.65,
+    "within_cell_fraction_min": 0.5
+  },
+  "by_threshold": {
+    "20dB": {
+      "best_predictor": "mean_hole_distance",
+      "pooled_auroc": 0.7383121059538884,
+      "cells_with_outcome_variance": 40,
+      "fraction_cells_within_auroc_above_min": 0.0,
+      "keep_as_contribution": false,
+      "logistic_cv_auroc": 0.7380102251393725,
+      "logistic_cv_ece_10bins": 0.012538455080646908,
+      "cv_folds": 10
+    },
+    "25dB": {
+      "best_predictor": "mean_hole_distance",
+      "pooled_auroc": 0.7214686526625004,
+      "cells_with_outcome_variance": 40,
+      "fraction_cells_within_auroc_above_min": 0.0,
+      "keep_as_contribution": false,
+      "logistic_cv_auroc": 0.722664368960861,
+      "logistic_cv_ece_10bins": 0.009121130623532293,
+      "cv_folds": 10
+    }
+  },
+  "n_patches": 54000,
+  "sweeps": [
+    "results/sweep_v2_govdocs1",
+    "results/sweep_v2_dfrws"
+  ]
+}

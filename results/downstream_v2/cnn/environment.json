@@ -1,0 +1,93 @@
+{
+  "config": {
+    "experiment": "downstream_v2_cnn",
+    "description": "Corrupted SVHN digits reconstructed by every method, classified by the frozen DigitCNN, three mask seeds.",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "device": "cpu",
+    "precision": "float32",
+    "corpus": "svhn",
+    "classifier_path": "results/downstream/classifier.pt",
+    "output_dir": "results/downstream_v2/cnn",
+    "cases_dir": "results/downstream_v2/cases",
+    "calibration_n": 5000,
+    "n_test": 1000,
+    "families": [
+      "CF1",
+      "CF2",
+      "CF3",
+      "CF4"
+    ],
+    "levels": {
+      "L1": 0.05,
+      "L2": 0.15,
+      "L3": 0.3,
+      "L4": 0.5,
+      "L5": 0.7
+    },
+    "methods": [
+      "zero_fill",
+      "bilinear",
+      "telea",
+      "ns",
+      "dictlearn",
+      "biharmonic",
+      "guleryuz",
+      "fsr",
+      "shiftmap",
+      "criminisi",
+      "csfr",
+      "csfr_tv_only",
+      "lama"
+    ],
+    "solver": {
+      "solver": "v2"
+    },
+    "bounded_unknown_threshold": 0.5,
+    "centre_box_frac": 0.5,
+    "signal_covering_threshold": 0.25
+  },
+  "device": "cpu",
+  "corpus": "svhn",
+  "n_test": 1000,
+  "classifier_path": "B:\\paper2_recon\\results\\downstream\\classifier.pt",
+  "clean_accuracy": 0.869,
+  "environment": {
+    "python": "3.14.6",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "Intel64 Family 6 Model 189 Stepping 1, GenuineIntel",
+    "torch": "2.13.0+cpu",
+    "numpy": "2.5.1",
+    "scipy": "1.17.1",
+    "scikit-learn": "1.9.0",
+    "scikit-image": "0.26.0",
+    "opencv": "5.0.0",
+    "diffusers": "0.39.0",
+    "transformers": "5.14.1",
+    "cpu_count_physical": 8,
+    "total_ram_gb": 15.7,
+    "inpainter": {
+      "backend": "diffusers",
+      "model_id": "runwayml/stable-diffusion-inpainting",
+      "library": "diffusers",
+      "torch_version": "2.13.0+cpu",
+      "dtype": "torch.float32",
+      "deterministic": "yes (with generator seed)",
+      "input_resolution": "flexible (resized to 512x512 internally)",
+      "input_type": "RGB (replicated from grayscale)",
+      "observed_pixels": "preserved exactly (output composited onto observed data)",
+      "device": "cpu",
+      "revision": "8a4288a76071f7280aedbdb3253bdb9e9d5d84bb"
+    }
+  },
+  "temperature": 1.0019180664207286,
+  "calibration": {
+    "n": 5000,
+    "disjoint_from_evaluation": true,
+    "index_sha256": "70b94340708aeeb4f3e438060274e7a50c7592cde126c4e52086b3324f833905",
+    "method": "temperature scaling, NLL by L-BFGS on log T"
+  }
+}

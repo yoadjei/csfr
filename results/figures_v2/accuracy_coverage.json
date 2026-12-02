@@ -1,0 +1,44 @@
+{
+  "cnn": {
+    "clean": 0.869,
+    "L1": {
+      "strongest_classical": "biharmonic",
+      "csfr": 0.8500833333333333,
+      "lama": 0.8576666666666667,
+      "classical": 0.85475
+    },
+    "L3": {
+      "strongest_classical": "biharmonic",
+      "csfr": 0.7479166666666667,
+      "lama": 0.7720833333333333,
+      "classical": 0.77225
+    },
+    "L5": {
+      "strongest_classical": "biharmonic",
+      "csfr": 0.3635,
+      "lama": 0.35241666666666666,
+      "classical": 0.4181666666666667
+    }
+  },
+  "resnet": {
+    "clean": 0.957,
+    "L1": {
+      "strongest_classical": "biharmonic",
+      "csfr": 0.93775,
+      "lama": 0.94675,
+      "classical": 0.9435
+    },
+    "L3": {
+      "strongest_classical": "biharmonic",
+      "csfr": 0.8008333333333333,
+      "lama": 0.8498333333333333,
+      "classical": 0.8470833333333333
+    },
+    "L5": {
+      "strongest_classical": "biharmonic",
+      "csfr": 0.3650833333333333,
+      "lama": 0.32158333333333333,
+      "classical": 0.41591666666666666
+    }
+  }
+}

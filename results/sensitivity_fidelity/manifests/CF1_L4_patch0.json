@@ -1,0 +1,439 @@
+{
+  "schema": "csfr-sensitivity-manifest-2.0",
+  "patch_id": "results/sweep_v2_govdocs1:CF1_L4:seed0:patch0",
+  "observation": {
+    "n_pixels": 4096,
+    "n_observed": 2048,
+    "n_imputed": 2048,
+    "mask_sha256": "13c5afa6d152e2116f23350d9489bcbcd634334397f3654009be37d5d5c1c666",
+    "observed_sha256": "2897dba19b45c74088d4335f9d70dbaa73b725930ca5e3a000c26d1b81b9aceb"
+  },
+  "objective": {
+    "lam_l1": 0.02,
+    "lam_tv": 0.1,
+    "lam_fc": 0.005,
+    "eps": 1.0,
+    "hf_cutoff": 0.5,
+    "dc_excluded_from_l1": true,
+    "smoothing": "pseudo-Huber sqrt(z^2 + eps^2) - eps on the DCT and TV terms",
+    "tv": "anisotropic forward differences, Neumann boundary",
+    "normalisation": "means over N, N_dy, N_dx",
+    "transform": "matrix",
+    "lipschitz": 0.00020573691716269842
+  },
+  "solver_configuration": {
+    "lam_l1": 0.02,
+    "lam_tv": 0.1,
+    "lam_fc": 0.005,
+    "eps": 1.0,
+    "clip": true,
+    "tol": 1e-06,
+    "max_iter": 20000,
+    "check_every": 10,
+    "log_every": 100,
+    "restart": true,
+    "init": "zero",
+    "dtype": "float64"
+  },
+  "convergence_certificate": {
+    "iterations": 460,
+    "converged": true,
+    "gap": 8.84556100306777e-07,
+    "rel_gap": 3.109898139957896e-07,
+    "final_step_inf": 2.818309496888105e-07,
+    "objective": 2.8443249923251597,
+    "lipschitz": 0.00020573691716269842,
+    "step": 4860.57637973253,
+    "config": {
+      "lam_l1": 0.02,
+      "lam_tv": 0.1,
+      "lam_fc": 0.005,
+      "eps": 1.0,
+      "clip": true,
+      "tol": 1e-06,
+      "max_iter": 20000,
+      "check_every": 10,
+      "log_every": 100,
+      "restart": true,
+      "init": "zero",
+      "dtype": "float64"
+    },
+    "elapsed_s": 1.9839739799499512,
+    "stopping_rule": "Frank-Wolfe gap: max_{z in C} <grad J(x), x - z> <= tol (objective units), an upper bound on the suboptimality J(x) - J*; checked every check_every iterations; converged patches are frozen; max_iter caps the run and a capped patch is reported as not converged"
+  },
+  "record_parameters": {
+    "cg_rtol": 1e-10,
+    "cg_max_iter": 5000,
+    "damping_rel": 0.0,
+    "bound_margin": 1e-06,
+    "top_k": 12,
+    "support_rel": 1e-06,
+    "ref_tol": 5e-12,
+    "ref_max_iter": 100000
+  },
+  "method": "implicit-function theorem at the converged solution: d x_F / d y_Omega = -H_FF^-1 H_F,Omega, conjugate gradients with closed-form Hessian-vector products, float64",
+  "units": "grey level of the reconstructed pixel per grey level of the observed pixel",
+  "interpretation": "a derivative of the solution map at the released reconstruction; not a decomposition of the pixel value and not a causal attribution",
+  "fidelity": [
+    {
+      "query": 0,
+      "query_pixel": "0,1",
+      "delta": 0.25,
+      "direction": 1.0,
+      "rel_l2_error_ref": 0.04991793560861272,
+      "sign_agreement_topk": 1.0,
+      "pred_norm": 0.5593237062610629,
+      "actual_norm_ref": 0.5849811980249836,
+      "ref_converged": true,
+      "ref_iters": 720,
+      "cg_iters": 136,
+      "cg_residual": 9.05971870706568e-11,
+      "n_free": 2048,
+      "record_seconds": 0.18745183944702148,
+      "reference_seconds_batch": 1.4895172119140625,
+      "batch_size": 4,
+      "rel_l2_error_op": 0.04991798242994181,
+      "sign_agreement_topk_op": 1.0,
+      "actual_norm_op": 0.5849812161972114,
+      "op_converged": true,
+      "op_iters": 460,
+      "operational_seconds_batch": 0.9335911273956299,
+      "cell": "CF1_L4",
+      "family": "CF1",
+      "level": "L4",
+      "seed": 0,
+      "patch": 0,
+      "query_distance": 1,
+      "tol": 1e-06,
+      "reconstruction_seconds": 0.19868576526641846,
+      "patch_converged": true,
+      "patch_iterations": 460
+    },
+    {
+      "query": 0,
+      "query_pixel": "0,1",
+      "delta": 1.0,
+      "direction": 1.0,
+      "rel_l2_error_ref": 0.1696149464937046,
+      "sign_agreement_topk": 1.0,
+      "pred_norm": 0.5593237062610629,
+      "actual_norm_ref": 0.6594258602409777,
+      "ref_converged": true,
+      "ref_iters": 750,
+      "cg_iters": 136,
+      "cg_residual": 9.05971870706568e-11,
+      "n_free": 2048,
+      "record_seconds": 0.18745183944702148,
+      "reference_seconds_batch": 1.4895172119140625,
+      "batch_size": 4,
+      "rel_l2_error_op": 0.1696134875448866,
+      "sign_agreement_topk_op": 1.0,
+      "actual_norm_op": 0.6594222867906336,
+      "op_converged": true,
+      "op_iters": 460,
+      "operational_seconds_batch": 0.9335911273956299,
+      "cell": "CF1_L4",
+      "family": "CF1",
+      "level": "L4",
+      "seed": 0,
+      "patch": 0,
+      "query_distance": 1,
+      "tol": 1e-06,
+      "reconstruction_seconds": 0.19868576526641846,
+      "patch_converged": true,
+      "patch_iterations": 460
+    },
+    {
+      "query": 0,
+      "query_pixel": "0,1",
+      "delta": 4.0,
+      "direction": 1.0,
+      "rel_l2_error_ref": 0.3550828076619025,
+      "sign_agreement_topk": 1.0,
+      "pred_norm": 0.5593237062610629,
+      "actual_norm_ref": 0.8300552804520019,
+      "ref_converged": true,
+      "ref_iters": 730,
+      "cg_iters": 136,
+      "cg_residual": 9.05971870706568e-11,
+      "n_free": 2048,
+      "record_seconds": 0.18745183944702148,
+      "reference_seconds_batch": 1.4895172119140625,
+      "batch_size": 4,
+      "rel_l2_error_op": 0.3550827032259926,
+      "sign_agreement_topk_op": 1.0,
+      "actual_norm_op": 0.830054473586051,
+      "op_converged": true,
+      "op_iters": 460,
+      "operational_seconds_batch": 0.9335911273956299,
+      "cell": "CF1_L4",
+      "family": "CF1",
+      "level": "L4",
+      "seed": 0,
+      "patch": 0,
+      "query_distance": 1,
+      "tol": 1e-06,
+      "reconstruction_seconds": 0.19868576526641846,
+      "patch_converged": true,
+      "patch_iterations": 460
+    }
+  ],
+  "queries": [
+    {
+      "pixel": [
+        0,
+        0
+      ],
+      "reconstructed_value": 158.69389591692132,
+      "status": "imputed",
+      "support": 2048,
+      "abs_weight_sum_raw": 4.735211328700563,
+      "signed_weight_sum_raw": 0.9999999998420013,
+      "n_hole_at_bound": 0,
+      "affine_defect": 1.5799872521427005e-10,
+      "top_contributors": [
+        {
+          "pixel": [
+            3,
+            1
+          ],
+          "weight_raw": 0.5932972908329265,
+          "weight_normalised": 0.12529478615598327,
+          "observed_value": 159.0
+        },
+        {
+          "pixel": [
+            1,
+            2
+          ],
+          "weight_raw": 0.27098208286166764,
+          "weight_normalised": 0.05722703044301732,
+          "observed_value": 160.0
+        },
+        {
+          "pixel": [
+            0,
+            1
+          ],
+          "weight_raw": 0.15263137172493857,
+          "weight_normalised": 0.03223327558789729,
+          "observed_value": 165.0
+        },
+        {
+          "pixel": [
+            3,
+            3
+          ],
+          "weight_raw": -0.03732922284015038,
+          "weight_normalised": -0.007883327743768147,
+          "observed_value": 157.0
+        },
+        {
+          "pixel": [
+            5,
+            2
+          ],
+          "weight_raw": -0.033438492096787065,
+          "weight_normalised": -0.007061668376681143,
+          "observed_value": 161.0
+        },
+        {
+          "pixel": [
+            4,
+            1
+          ],
+          "weight_raw": 0.03310835620541439,
+          "weight_normalised": 0.006991949019200372,
+          "observed_value": 168.0
+        },
+        {
+          "pixel": [
+            2,
+            2
+          ],
+          "weight_raw": 0.02855618329411131,
+          "weight_normalised": 0.006030603770739774,
+          "observed_value": 163.0
+        },
+        {
+          "pixel": [
+            6,
+            6
+          ],
+          "weight_raw": -0.022603245440250677,
+          "weight_normalised": -0.004773439635787799,
+          "observed_value": 29.0
+        },
+        {
+          "pixel": [
+            2,
+            5
+          ],
+          "weight_raw": 0.022570702672413515,
+          "weight_normalised": 0.004766567129878735,
+          "observed_value": 42.0
+        },
+        {
+          "pixel": [
+            1,
+            3
+          ],
+          "weight_raw": -0.02187457707905915,
+          "weight_normalised": -0.0046195566703592025,
+          "observed_value": 165.0
+        },
+        {
+          "pixel": [
+            0,
+            4
+          ],
+          "weight_raw": -0.017441881549030553,
+          "weight_normalised": -0.003683443111253274,
+          "observed_value": 150.0
+        },
+        {
+          "pixel": [
+            5,
+            5
+          ],
+          "weight_raw": 0.016309381564139254,
+          "weight_normalised": 0.003444277442336428,
+          "observed_value": 33.0
+        }
+      ],
+      "solve": {
+        "cg_iterations": 142,
+        "cg_relative_residual": 8.810533514482981e-11
+      },
+      "record_seconds": 0.20627999305725098
+    },
+    {
+      "pixel": [
+        26,
+        63
+      ],
+      "reconstructed_value": 128.71203031408803,
+      "status": "imputed",
+      "support": 2047,
+      "abs_weight_sum_raw": 5.986691336928898,
+      "signed_weight_sum_raw": 0.9999999999715492,
+      "n_hole_at_bound": 0,
+      "affine_defect": 2.8450797273649187e-11,
+      "top_contributors": [
+        {
+          "pixel": [
+            24,
+            62
+          ],
+          "weight_raw": 0.47866997937920586,
+          "weight_normalised": 0.0799556804317822,
+          "observed_value": 128.0
+        },
+        {
+          "pixel": [
+            25,
+            59
+          ],
+          "weight_raw": 0.13096245417649843,
+          "weight_normalised": 0.021875598190382175,
+          "observed_value": 128.0
+        },
+        {
+          "pixel": [
+            25,
+            61
+          ],
+          "weight_raw": 0.07965809760939589,
+          "weight_normalised": 0.013305863477214037,
+          "observed_value": 164.0
+        },
+        {
+          "pixel": [
+            29,
+            63
+          ],
+          "weight_raw": 0.06963229276008037,
+          "weight_normalised": 0.011631181372347305,
+          "observed_value": 93.0
+        },
+        {
+          "pixel": [
+            29,
+            59
+          ],
+          "weight_raw": 0.045375997194446946,
+          "weight_normalised": 0.007579478319609559,
+          "observed_value": 144.0
+        },
+        {
+          "pixel": [
+            30,
+            60
+          ],
+          "weight_raw": 0.037608211685781205,
+          "weight_normalised": 0.006281969383287727,
+          "observed_value": 91.0
+        },
+        {
+          "pixel": [
+            28,
+            58
+          ],
+          "weight_raw": 0.03054654029583984,
+          "weight_normalised": 0.005102407753580604,
+          "observed_value": 88.0
+        },
+        {
+          "pixel": [
+            26,
+            58
+          ],
+          "weight_raw": 0.028022479100763702,
+          "weight_normalised": 0.004680795705619075,
+          "observed_value": 150.0
+        },
+        {
+          "pixel": [
+            30,
+            62
+          ],
+          "weight_raw": 0.027669329811416014,
+          "weight_normalised": 0.004621806646475623,
+          "observed_value": 147.0
+        },
+        {
+          "pixel": [
+            22,
+            57
+          ],
+          "weight_raw": 0.021767147170909048,
+          "weight_normalised": 0.0036359227402686404,
+          "observed_value": 131.0
+        },
+        {
+          "pixel": [
+            24,
+            61
+          ],
+          "weight_raw": 0.017800298660313234,
+          "weight_normalised": 0.0029733115770495993,
+          "observed_value": 124.0
+        },
+        {
+          "pixel": [
+            23,
+            63
+          ],
+          "weight_raw": 0.017638728720611396,
+          "weight_normalised": 0.002946323390986758,
+          "observed_value": 75.0
+        }
+      ],
+      "solve": {
+        "cg_iterations": 146,
+        "cg_relative_residual": 8.764295008088024e-11
+      },
+      "record_seconds": 0.2054305076599121
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+{
+  "methods": {
+    "csfr": {
+      "kind": "csfr",
+      "status": "done",
+      "seconds": 10.34455156326294,
+      "psnr_hole": 19.756011474302714,
+      "ssim_hole": 0.2899464339270357,
+      "gmsd_hole": 0.2932186694899451,
+      "psnr_whole": 34.39748631950962,
+      "exact": false,
+      "iterations": 760,
+      "converged": true,
+      "gap": 9.018198957997408e-07,
+      "tol": 1e-06
+    },
+    "csfr_tv_only": {
+      "kind": "csfr",
+      "status": "done",
+      "seconds": 11.827714920043945,
+      "psnr_hole": 19.65259534784359,
+      "ssim_hole": 0.28129020191449067,
+      "gmsd_hole": 0.2946021799198677,
+      "psnr_whole": 34.294070402194144,
+      "exact": false,
+      "iterations": 1260,
+      "converged": true,
+      "gap": 8.903963743914685e-07,
+      "tol": 1e-06
+    },
+    "bilinear": {
+      "kind": "classical",
+      "status": "done",
+      "seconds": 22.308510065078735,
+      "psnr_hole": 18.26039677594285,
+      "ssim_hole": 0.2877056164398373,
+      "gmsd_hole": 0.23292864469609006,
+      "psnr_whole": 32.90187421055497,
+      "exact": false
+    },
+    "inpaint_telea": {
+      "kind": "classical",
+      "status": "done",
+      "seconds": 22.367140531539917,
+      "psnr_hole": 19.441008499547063,
+      "ssim_hole": 0.3057970310464855,
+      "gmsd_hole": 0.2649972528872602,
+      "psnr_whole": 34.08248396659114,
+      "exact": false
+    },
+    "inpaint_ns": {
+      "kind": "classical",
+      "status": "done",
+      "seconds": 22.42086124420166,
+      "psnr_hole": 19.25408106944407,
+      "ssim_hole": 0.29509056561085284,
+      "gmsd_hole": 0.2697196336241858,
+      "psnr_whole": 33.89555688472675,
+      "exact": false
+    },
+    "dictlearn": {
+      "kind": "classical",
+      "status": "done",
+      "seconds": 22.477749347686768,
+      "psnr_hole": 15.440402944226818,
+      "ssim_hole": 0.21203819169406116,
+      "gmsd_hole": 0.29413767632441795,
+      "psnr_whole": 30.081883387043074,
+      "exact": false
+    },
+    "biharmonic": {
+      "kind": "classical",
+      "status": "done",
+      "seconds": 22.53458285331726,
+      "psnr_hole": 17.415770192312227,
+      "ssim_hole": 0.28103116021280994,
+      "gmsd_hole": 0.24468817275223048,
+      "psnr_whole": 32.05724874012493,
+      "exact": false
+    },
+    "guleryuz": {
+      "kind": "classical",
+      "status": "done",
+      "seconds": 22.595110177993774,
+      "psnr_hole": 19.68014998612182,
+      "ssim_hole": 0.2813023672235678,
+      "gmsd_hole": 0.3034796696843855,
+      "psnr_whole": 34.32162498523303,
+      "exact": false
+    },
+    "fsr": {
+      "kind": "classical",
+      "status": "done",
+      "seconds": 22.64937162399292,
+      "psnr_hole": 19.399884776676608,
+      "ssim_hole": 0.3071401099581659,
+      "gmsd_hole": 0.23886508650080676,
+      "psnr_whole": 34.041360321623756,
+      "exact": false
+    },
+    "shiftmap": {
+      "kind": "classical",
+      "status": "done",
+      "seconds": 22.701102256774902,
+      "psnr_hole": 16.694792041308652,
+      "ssim_hole": 0.19571791402826785,
+      "gmsd_hole": 0.21831835187925033,
+      "psnr_whole": 31.33627138228906,
+      "exact": false
+    },
+    "lama": {
+      "kind": "external",
+      "status": "done",
+      "seconds": NaN,
+      "psnr_hole": 17.648141747672998,
+      "ssim_hole": 0.23459599594931688,
+      "gmsd_hole": 0.20359528109003686,
+      "psnr_whole": 32.28962001048462,
+      "exact": false
+    }
+  },
+  "nothing_to_fill": false,
+  "inputs_sha256": {
+    "y": "eca054581e5d2e04b319d3d4068180f5362bf618a21d572794ed336a2b57fe2f",
+    "mask": "cc676419963b738ef44f11e937f5203a269c163f5caa0e80a6a87c56d2f41165"
+  }
+}
