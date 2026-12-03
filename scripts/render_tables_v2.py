@@ -95,8 +95,11 @@ def prose_list(names: list[str]) -> str:
     return names[0] if len(names) == 1 else ", ".join(names[:-1]) + " and " + names[-1]
 
 
-def _note(text: str, ncols: int) -> str:
-    return rf"\multicolumn{{{ncols}}}{{@{{}}l}}{{\footnotesize {text}}} \\"
+def _note(text: str, ncols: int, wrap: bool = False) -> str:
+    """A note row under a table. A long note must wrap: on one line it widens
+    the table, the last column takes the excess and runs off the page."""
+    col = r"@{}p{\linewidth}@{}" if wrap else "@{}l"
+    return rf"\multicolumn{{{ncols}}}{{{col}}}{{\footnotesize {text}}} \\"
 
 
 def cap_note(s: dict, cells: list[tuple[str, str]]) -> str:
@@ -715,7 +718,7 @@ def jpeg(d: Path = JPEG_DIR) -> str | None:
              for key, what in (("n_nothing_to_fill", "nothing missing"), ("n_nothing_observed", "every pixel missing"))
              if left_out[key]]
     if parts:
-        body.append(_note("Cases counted and not compared: the mask marks " + " and ".join(parts) + ".", 11))
+        body.append(_note("Cases counted and not compared: the mask marks " + " and ".join(parts) + ".", 11, wrap=True))
     header = [r" & & & & \multicolumn{2}{c}{Best classical} & & \multicolumn{2}{c}{CSFR $-$} & "
               r"\multicolumn{2}{c}{Mask (\%)} \\",
               r"\cmidrule(lr){5-6}\cmidrule(lr){8-9}\cmidrule(l){10-11}",
@@ -895,7 +898,7 @@ def bench_v2(d: Path = BENCH_DIR) -> str | None:
     if present & CHILD_METHODS:
         notes.append(CHILD_NOTE)
     if notes:
-        body += [r"\midrule", *(_note(t, 2 + len(cells)) for t in notes)]
+        body += [r"\midrule", *(_note(t, 2 + len(cells), wrap=True) for t in notes)]
     header = [rf" & \multicolumn{{{len(cells)}}}{{c}}{{ms per patch}} & \\",
               rf"\cmidrule(lr){{2-{1 + len(cells)}}}",
               "Method & " + " & ".join(_cell_label(c) for c in cells) + r" & MB \\"]
