@@ -341,7 +341,9 @@ def build(tex: Path = OUT, bbl_hook: Optional[Callable[[str], str]] = None) -> i
     print(f"[ieee] class={'ieeeaccess' if class_available() else 'IEEEtran'} "
           f"errors={errors} undefined={undefined} overfull>20pt={len(overfull)} "
           f"bibtex_warnings={bib_warn} pages={pages.group(1) if pages else '?'}")
-    return 0 if errors == 0 and undefined == 0 and pages else 1
+    # an overfull line in our text is content past the margin (a table column
+    # once ran off the page this way), so it fails the build like an error
+    return 0 if errors == 0 and undefined == 0 and not overfull and pages else 1
 
 
 def main(argv=None) -> int:
