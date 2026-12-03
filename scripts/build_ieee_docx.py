@@ -268,12 +268,41 @@ def inline_inputs(tex: str) -> str:
     return INPUT_RE.sub(repl, tex)
 
 
+FIGURE_DPI = 600
+
+
+def png_figures(tex: str, paper: Path, build: Path) -> str:
+    """word cannot display a pdf image (it prints an empty frame), so every
+    \\includegraphics of a pdf is rasterised to a png in build/ at FIGURE_DPI,
+    fine enough to print sharp at full text width, and the tex points to it."""
+    import pymupdf
+
+    def repl(m: re.Match) -> str:
+        rel = m.group(2)
+        png = (build / rel).with_suffix(".png")
+        png.parent.mkdir(parents=True, exist_ok=True)
+        with pymupdf.open(paper / rel) as doc:
+            doc[0].get_pixmap(dpi=FIGURE_DPI, alpha=False).save(png)
+        return f"{m.group(1)}{{{png.as_posix()}}}"
+
+    return re.sub(r"(\\includegraphics(?:\[[^\]]*\])?)\{([^}]+\.pdf)\}", repl, tex)
+
+
+def drop_column_padding(tex: str) -> str:
+    """remove @{} from column specs. pandoc drops a whole table, without a
+    warning, when a \\multicolumn spec carries it (every note row of the
+    generated tables does); word sets its own cell padding anyway."""
+    return tex.replace("@{}", "")
+
+
 def prepare(tex: str, labels: dict[str, str]) -> str:
     tex = inline_inputs(tex)
     tex = resolve_anonymous(tex)
     tex = bake_refs(tex, labels)
     tex = number_equations(tex, labels)
     tex = unwrap_resizebox(tex)
+    tex = drop_column_padding(tex)
+    tex = png_figures(tex, PAPER, BUILD)
     tex = re.sub(r"\\cmidrule(?:\([^)]*\))?\{[^}]*\}\s*", "", tex)  # pandoc reads these as cell text
     tex = wrap_bracket_cells(tex)
     tex = number_floats(tex, labels)
@@ -583,6 +612,28 @@ def style_tables(doc) -> None:
                             r.font.bold = True
 
 
+def keep_tables_together(doc) -> None:
+    """keep each table on one page with its caption (every table of the paper
+    is shorter than a page): no row splits, the caption and every row but the
+    last are kept with the next, so a table that does not fit moves whole."""
+    from docx.oxml import OxmlElement
+    from docx.text.paragraph import Paragraph
+    for t in doc.tables:
+        before = t._tbl.getprevious()
+        if before is not None and before.tag == qn_w("p") and \
+                "".join(before.itertext()).strip().upper().startswith("TABLE"):
+            fmt = Paragraph(before, t._parent).paragraph_format
+            fmt.keep_with_next = fmt.keep_together = True  # a caption of several lines stays whole
+        rows = t.rows
+        for i, row in enumerate(rows):
+            tr_pr = row._tr.get_or_add_trPr()
+            if tr_pr.find(qn_w("cantSplit")) is None:
+                tr_pr.append(OxmlElement("w:cantSplit"))
+            for tc in row._tr.tc_lst:
+                for p_el in tc.findall(qn_w("p")):
+                    Paragraph(p_el, t).paragraph_format.keep_with_next = i < len(rows) - 1
+
+
 def qn_w(tag: str) -> str:
     return f"{{{W_NS}}}{tag}"
 
@@ -683,6 +734,7 @@ def fix_docx(path: Path, template: bool) -> dict:
     else:
         style_document_plain(doc)
     style_tables(doc)
+    keep_tables_together(doc)
     scale_images(doc)
     fix_figure_paragraphs(doc)
     moved = move_biographies(doc, template)
@@ -702,12 +754,16 @@ NUM = re.compile(r"[-+]?\d+(?:\.\d+)?")
 def tex_table_numbers(prepared: str) -> list[list[list[str]]]:
     """numbers per row per tabular, in order, from the prepared tex."""
     tables = []
-    for m in re.finditer(r"\\begin\{tabular\}\{[^}]*\}(.*?)\\end\{tabular\}", prepared, re.S):
+    # tabular{spec} or tabularx{width}{spec}; the spec may hold one level of braces
+    spec = r"\{(?:[^{}]|\{[^{}]*\})*\}"
+    for m in re.finditer(rf"\\begin\{{(tabularx?)\}}(?:\{{[^}}]*\}})?{spec}(.*?)\\end\{{\1\}}", prepared, re.S):
         rows = []
-        for line in m.group(1).split("\n"):
+        for line in m.group(2).split("\n"):
             s = line.strip()
+            # a row has a cell separator or ends the row: one-cell note rows count too
             if not s or s.startswith("%") or s.startswith("\\toprule") or s.startswith("\\midrule") \
-                    or s.startswith("\\bottomrule") or s.startswith("\\cmidrule") or "&" not in s:
+                    or s.startswith("\\bottomrule") or s.startswith("\\cmidrule") \
+                    or ("&" not in s and not s.endswith("\\\\")):
                 continue
             s = re.sub(r"\\multicolumn\{\d+\}\{[^}]*\}", "", s)  # keep the cell text, drop the span spec
             s = re.sub(r"\^\{\*+\}", "", s)  # significance stars
@@ -717,6 +773,24 @@ def tex_table_numbers(prepared: str) -> list[list[list[str]]]:
     return tables
 
 
+def cell_text(tc) -> str:
+    """the text of a table cell as printed. read the w:t and m:t nodes directly:
+    python-docx overrides .text on run elements, which makes itertext() repeat
+    every value. runs are joined as written (a sign and its number are two
+    runs); a superscript or subscript is kept apart from its base (10^4 is not 104)."""
+    scripts = {f"{{{M_NS}}}sup", f"{{{M_NS}}}sub"}
+    parts, group = [], None
+    for node in tc.iter(qn_w("t"), f"{{{M_NS}}}t"):
+        # the script element a node sits in; a space where it changes, so the
+        # runs of one exponent (a sign and its digits) stay together
+        here = next((a for a in node.iterancestors() if a.tag in scripts), None)
+        if here is not group:
+            parts.append(" ")
+            group = here
+        parts.append(node.text or "")
+    return "".join(parts)
+
+
 def docx_table_numbers(path: Path) -> list[list[list[str]]]:
     from docx import Document
     doc = Document(str(path))
@@ -724,10 +798,7 @@ def docx_table_numbers(path: Path) -> list[list[list[str]]]:
     for t in doc.tables:
         rows = []
         for row in t.rows:
-            # read the w:t and m:t nodes directly: python-docx overrides .text
-            # on run elements, which makes itertext() repeat every value
-            text = " ".join(" ".join((node.text or "") for node in tc.iter(qn_w("t"), f"{{{M_NS}}}t"))
-                            for tc in row._tr.tc_lst)
+            text = " ".join(cell_text(tc) for tc in row._tr.tc_lst)
             rows.append(NUM.findall(text.replace("\u2212", "-").replace("\u2006", "").replace("\u2009", "")))
         out.append(rows)
     return out
