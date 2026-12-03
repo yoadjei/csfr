@@ -62,3 +62,19 @@ def test_image_size_and_file_limit(tmp_path):
     out = tmp_path / "ga.jpg"
     m.save_jpeg(img, out)
     assert out.stat().st_size < 45 * 1024
+
+
+def test_patch_pixels_scale_by_a_whole_factor():
+    """A 64-pixel patch stretched to a size that is not a multiple of 64 gets rows
+    of one and of two pixels under nearest-neighbour scaling: the tiles look
+    jagged and soft. Every patch pixel must become one uniform square block."""
+    m = _mod()
+    hole = np.zeros((64, 64), bool)
+    img = np.random.default_rng(1).uniform(0, 255, (64, 64))
+    k = m.TILE // 64
+    assert m.TILE == 64 * k and k >= 2
+    tile = np.asarray(m.grey_tile(img, hole, m.TILE))[..., 0]
+    blocks = tile.reshape(64, k, 64, k)
+    assert (blocks == blocks[:, :1, :, :1]).all()
+    with pytest.raises(ValueError):
+        m.grey_tile(img, hole, 118)

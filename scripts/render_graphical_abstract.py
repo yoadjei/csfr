@@ -27,6 +27,7 @@ OUT = ROOT / "submission" / "ieee_access" / "resubmission" / "04_graphical_abstr
 NUMBERS = ROOT / "paper" / "numbers_v2.tex"
 W, H = 660, 295
 MAX_BYTES = 45 * 1024
+TILE = 128  # two screen pixels per patch pixel: a whole factor keeps the tiles sharp
 NAVY, INK, MUTED = (16, 52, 96), (20, 20, 20), (82, 81, 78)
 HOLE_RGB = (201, 199, 193)      # the hole, darker than the record's zero so the two stay apart
 QUERY_DEPTH = 3                 # the imputed pixel of the record: this many rows inside the hole, mid-row
@@ -90,10 +91,20 @@ def query_pixel(observed: np.ndarray) -> tuple[int, int]:
     return int(hole_rows.max()) - QUERY_DEPTH + 1, observed.shape[1] // 2
 
 
+def upscale(rgb: np.ndarray, size: int) -> Image.Image:
+    """Each patch pixel as a square block of size / side pixels. A size that is
+    not a multiple of the side gives blocks of unequal width, which look soft."""
+    side = rgb.shape[0]
+    if size % side:
+        raise ValueError(f"tile of {size} px is not a whole multiple of the {side}-pixel patch")
+    k = size // side
+    return Image.fromarray(np.repeat(np.repeat(rgb, k, axis=0), k, axis=1), "RGB")
+
+
 def grey_tile(img: np.ndarray, hole: np.ndarray, size: int) -> Image.Image:
     rgb = np.repeat(np.clip(img, 0, 255).astype(np.uint8)[..., None], 3, axis=2)
     rgb[hole] = HOLE_RGB
-    return Image.fromarray(rgb, "RGB").resize((size, size), Image.NEAREST)
+    return upscale(rgb, size)
 
 
 def record_tile(row: np.ndarray, hole: np.ndarray, query: tuple[int, int], cmap, size: int) -> Image.Image:
@@ -106,7 +117,7 @@ def record_tile(row: np.ndarray, hole: np.ndarray, query: tuple[int, int], cmap,
     v = np.sign(w) * np.sqrt(np.abs(w) / lim)
     rgb = (np.asarray(cmap(0.5 + 0.5 * v))[..., :3] * 255).astype(np.uint8)
     rgb[hole] = HOLE_RGB
-    tile = Image.fromarray(rgb, "RGB").resize((size, size), Image.NEAREST)
+    tile = upscale(rgb, size)
     s = size / hole.shape[0]
     r, c = query
     ImageDraw.Draw(tile).rectangle([c * s - 3, r * s - 3, (c + 1) * s + 2, (r + 1) * s + 2], outline=INK, width=2)
@@ -126,7 +137,7 @@ def draw(data: dict, row: np.ndarray, query: tuple[int, int], lines: list[tuple[
     d.text((12, 12), "Certified reconstruction of lost image regions, with a checked record",
            fill=NAVY, font=font(15, bold=True))
     hole = ~data["observed"]
-    size, gap, x0, top = 118, 20, 12, 52
+    size, gap, x0, top = TILE, 14, 12, 52
     panels = [(grey_tile(data["truth"] * data["observed"], hole, size), f"Observed: {100 * hole.mean():.0f}% lost"),
               (grey_tile(data["reconstruction"], np.zeros_like(hole), size), "CSFR output, certified"),
               (record_tile(row, hole, query, cmap, size), "Record of the boxed pixel")]
@@ -136,8 +147,8 @@ def draw(data: dict, row: np.ndarray, query: tuple[int, int], lines: list[tuple[
         d.rectangle([px - 1, top - 1, px + size, top + size], outline=(60, 60, 60))
         d.text((px + size / 2, top + size + 7), label, fill=INK, font=font(11), anchor="ma")
         if i < len(panels) - 1:
-            ax, ay = px + size + 4, top + size / 2
-            d.polygon([(ax, ay - 6), (ax + 12, ay), (ax, ay + 6)], fill=NAVY)
+            ax, ay = px + size + 3, top + size / 2  # inside the gap, clear of both frames
+            d.polygon([(ax, ay - 5), (ax + gap - 6, ay), (ax, ay + 5)], fill=NAVY)
     kx, ky, kw = x0 + 2 * (size + gap) + 14, top + size + 25, size - 28
     img.paste(colour_key(cmap, kw, 7), (kx, ky))
     d.rectangle([kx - 1, ky - 1, kx + kw, ky + 7], outline=(120, 120, 120))
