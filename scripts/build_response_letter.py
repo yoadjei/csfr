@@ -132,15 +132,17 @@ def render(doc: dict, labels: dict[str, str], draft: bool, values: dict[str, str
             if e["kind"] == "heading":
                 lines += [f"### {e['concern'].strip()}", ""]
                 continue
+            # the decision letter asks, per comment, for the reviewer's concern, the
+            # authors' response and the action taken: the IEEE template's three names
             title = {"summary": "Summary", "assessment": e.get("question", "Assessment")}.get(
-                e["kind"], f"Comment {e['id']}")
-            lines += [f"**{title}**", "", _quote(e["concern"]), ""]
+                e["kind"], f"Reviewer {reviewer}, Comment {e['id'].split('.', 1)[1]}")
+            lines += [f"**{title}**", "", "**Reviewer's concern.**", "", _quote(e["concern"]), ""]
             if e.get("response"):
-                lines += [f"**Response.** {resolve(e['response'].strip(), labels, values)}", ""]
+                lines += [f"**Author response.** {resolve(e['response'].strip(), labels, values)}", ""]
             if e.get("action"):
                 where = [cite_label(lab, labels) for lab in e.get("manuscript_sections") or [] if lab in labels]
                 suffix = f" ({'; '.join(where)})" if where else ""
-                lines += [f"**Action.** {resolve(e['action'].strip(), labels, values)}{suffix}", ""]
+                lines += [f"**Author action.** {resolve(e['action'].strip(), labels, values)}{suffix}", ""]
             issues = problems(e, labels, values)
             if issues and draft:
                 lines += [f"**[DRAFT: {'; '.join(issues)}]**", ""]

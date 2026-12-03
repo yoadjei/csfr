@@ -51,9 +51,10 @@ def test_ready_comment_renders_concern_response_and_action(tmp_path):
     (tmp_path / "a.aux").write_text(AUX, encoding="utf-8")
     labels = m.aux_labels(tmp_path / "a.aux")
     out = m.render(_doc(), labels, draft=False)
-    assert "> 1. The solver is not convergent." in out
-    assert "**Response.** It now is." in out
-    assert "**Action.** Rewrote the solver section. (Section IV-A; Eq. (5))" in out
+    # the three parts the decision letter asks for, under the IEEE template's names
+    assert "**Reviewer 1, Comment 1**\n\n**Reviewer's concern.**\n\n> 1. The solver is not convergent." in out
+    assert "**Author response.** It now is." in out
+    assert "**Author action.** Rewrote the solver section. (Section IV-A; Eq. (5))" in out
     assert "DRAFT" not in out
 
 
@@ -92,8 +93,8 @@ def test_inline_labels_and_numbers_resolve_from_the_build(tmp_path):
     doc = _doc(response="The solver of [[sec:framework:solver]] stops at {{csfrTol}}; AUROC {{buPooledMin}}.",
                action="Rewrote [[tab:constraints]].")
     out = m.render(doc, labels, draft=False, values=values)
-    assert "**Response.** The solver of Section IV-A stops at $10^{-6}$; AUROC 0.80." in out
-    assert "**Action.** Rewrote Table 1. (Section IV-A; Eq. (5))" in out
+    assert "**Author response.** The solver of Section IV-A stops at $10^{-6}$; AUROC 0.80." in out
+    assert "**Author action.** Rewrote Table 1. (Section IV-A; Eq. (5))" in out
     assert m.problems(doc["entries"][1], labels, values) == []
 
 
